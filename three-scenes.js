@@ -964,6 +964,834 @@ function buildSoilScene(scene, pal, quality) {
   };
 }
 
+function buildCircuitScene(scene, pal, quality) {
+  const root = new THREE.Group();
+  scene.add(root);
+
+  const floor = new THREE.Mesh(
+    new THREE.CylinderGeometry(6.4, 6.7, 0.14, 48),
+    new THREE.MeshStandardMaterial({ color: pal.floor, roughness: 0.9, metalness: 0.05 })
+  );
+  floor.position.y = -0.07;
+  floor.receiveShadow = true;
+  root.add(floor);
+
+  const frameMat = new THREE.MeshStandardMaterial({ color: pal.darkMetal, roughness: 0.38, metalness: 0.78, transparent: true, opacity: 0.62 });
+  const ghostGlassMat = new THREE.MeshPhysicalMaterial({
+    color: pal.glass,
+    transparent: true,
+    opacity: 0.075,
+    roughness: 0.12,
+    metalness: 0.05,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const wireEdgeMat = new THREE.LineBasicMaterial({ color: pal.metal, transparent: true, opacity: 0.24 });
+
+  const W = 4.2, D = 3.2, H = 2.0, R = 1.15;
+  const postGeo = new THREE.BoxGeometry(0.06, H, 0.06);
+  [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2], [0, -D / 2], [0, D / 2]].forEach(([x, z]) => {
+    const p = new THREE.Mesh(postGeo, frameMat);
+    p.position.set(x, H / 2, z);
+    root.add(p);
+  });
+
+  const beamX = new THREE.BoxGeometry(W + 0.06, 0.055, 0.055);
+  [[-D / 2, 0.03], [D / 2, 0.03], [-D / 2, H], [D / 2, H], [0, H + R]].forEach(([z, y]) => {
+    const b = new THREE.Mesh(beamX, frameMat);
+    b.position.set(0, y, z);
+    root.add(b);
+  });
+
+  const beamZ = new THREE.BoxGeometry(0.055, 0.055, D + 0.06);
+  [[-W / 2, 0.03], [W / 2, 0.03], [-W / 2, H], [W / 2, H]].forEach(([x, y]) => {
+    const b = new THREE.Mesh(beamZ, frameMat);
+    b.position.set(x, y, 0);
+    root.add(b);
+  });
+
+  const rafterLen = Math.hypot(D / 2, R);
+  const rafterAngle = Math.atan2(R, D / 2);
+  const rafterGeo = new THREE.BoxGeometry(0.055, 0.055, rafterLen);
+  [-W / 2, 0, W / 2].forEach((x) => {
+    [-1, 1].forEach((dir) => {
+      const rf = new THREE.Mesh(rafterGeo, frameMat);
+      rf.position.set(x, H + R / 2, (dir * D) / 4);
+      rf.rotation.x = dir * rafterAngle;
+      root.add(rf);
+    });
+  });
+
+  const addGhostPane = (geo, pos, rot) => {
+    const m = new THREE.Mesh(geo, ghostGlassMat);
+    m.position.set(...pos);
+    if (rot) m.rotation.set(...rot);
+    root.add(m);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), wireEdgeMat);
+    edges.position.copy(m.position);
+    edges.rotation.copy(m.rotation);
+    root.add(edges);
+  };
+  addGhostPane(new THREE.PlaneGeometry(W, H), [0, H / 2, D / 2]);
+  addGhostPane(new THREE.PlaneGeometry(W, H), [0, H / 2, -D / 2]);
+  addGhostPane(new THREE.PlaneGeometry(D, H), [-W / 2, H / 2, 0], [0, Math.PI / 2, 0]);
+  addGhostPane(new THREE.PlaneGeometry(D, H), [W / 2, H / 2, 0], [0, Math.PI / 2, 0]);
+  addGhostPane(new THREE.PlaneGeometry(W, rafterLen), [0, H + R / 2, -D / 4], [-(Math.PI / 2 - rafterAngle), 0, 0]);
+  addGhostPane(new THREE.PlaneGeometry(W / 2, rafterLen), [-W / 4, H + R / 2, D / 4], [Math.PI / 2 - rafterAngle, 0, 0]);
+
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e242c, roughness: 0.4, metalness: 0.65 });
+  const metalMat = new THREE.MeshStandardMaterial({ color: 0xc2ccd6, roughness: 0.24, metalness: 0.88 });
+  const greenTerm = new THREE.MeshStandardMaterial({ color: 0x1f8a52, roughness: 0.42, metalness: 0.15 });
+  const relayBlue = new THREE.MeshStandardMaterial({ color: 0x1a68a6, roughness: 0.34, metalness: 0.22 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.28, metalness: 0.88 });
+
+  const bedBox = new THREE.Mesh(
+    new THREE.BoxGeometry(2.35, 0.36, 1.9),
+    new THREE.MeshStandardMaterial({ color: 0x252b33, roughness: 0.72, metalness: 0.25 })
+  );
+  bedBox.position.set(-0.48, 0.18, 0.12);
+  bedBox.receiveShadow = true;
+  root.add(bedBox);
+
+  const soilDryColor = new THREE.Color(0x8e6645);
+  const soilWetColor = new THREE.Color(0x3a2314);
+  const soilMat = new THREE.MeshStandardMaterial({ color: soilDryColor.clone(), roughness: 0.94, metalness: 0.02 });
+  const soilBed = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.1, 1.74), soilMat);
+  soilBed.position.set(-0.48, 0.35, 0.12);
+  soilBed.receiveShadow = true;
+  root.add(soilBed);
+
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x3f8f5c, roughness: 0.55, metalness: 0.05 });
+  const stemMat = new THREE.MeshStandardMaterial({ color: 0x2f6b43, roughness: 0.7 });
+  [[-1.1, -0.25], [-0.45, -0.25], [0.15, -0.25], [-1.1, 0.48], [-0.45, 0.48], [0.15, 0.48]].forEach(([px, pz], idx) => {
+    const plant = new THREE.Group();
+    plant.position.set(px, 0.4, pz);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.028, 0.32, 8), stemMat);
+    stem.position.y = 0.16;
+    plant.add(stem);
+    for (let li = 0; li < 4; li++) {
+      const a = (li * Math.PI) / 2 + idx * 0.5;
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), leafMat);
+      leaf.scale.set(1.3, 0.25, 0.7);
+      leaf.position.set(Math.cos(a) * 0.11, 0.22 + (li % 2) * 0.08, Math.sin(a) * 0.11);
+      leaf.rotation.set(0.3, -a, 0.25);
+      plant.add(leaf);
+    }
+    root.add(plant);
+  });
+
+  const soilProbe = new THREE.Group();
+  soilProbe.position.set(-0.82, 0.4, 0.55);
+  const probeHead = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.03), new THREE.MeshStandardMaterial({ color: 0x1b1f24, roughness: 0.4 }));
+  probeHead.position.y = 0.11;
+  soilProbe.add(probeHead);
+  const probeBlade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.015), goldMat);
+  probeBlade.position.y = 0.02;
+  soilProbe.add(probeBlade);
+  root.add(soilProbe);
+
+  const boxGroup = new THREE.Group();
+  boxGroup.position.set(-2.48, 0.92, 0.12);
+  root.add(boxGroup);
+
+  const boxShellMat = new THREE.MeshStandardMaterial({ color: 0x1b212a, roughness: 0.48, metalness: 0.5 });
+  const boxBack = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.38, 1.24), boxShellMat);
+  boxBack.position.x = 0.22;
+  boxGroup.add(boxBack);
+  const boxTop = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.06, 1.24), boxShellMat);
+  boxTop.position.set(0.04, 0.66, 0);
+  boxGroup.add(boxTop);
+  const boxBot = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.06, 1.24), boxShellMat);
+  boxBot.position.set(0.04, -0.66, 0);
+  boxGroup.add(boxBot);
+  const boxSideL = new THREE.Mesh(new THREE.BoxGeometry(0.44, 1.32, 0.06), boxShellMat);
+  boxSideL.position.set(0.04, 0, -0.59);
+  boxGroup.add(boxSideL);
+  const boxSideR = new THREE.Mesh(new THREE.BoxGeometry(0.44, 1.32, 0.06), boxShellMat);
+  boxSideR.position.set(0.04, 0, 0.59);
+  boxGroup.add(boxSideR);
+
+  const doorPivot = new THREE.Group();
+  doorPivot.position.set(-0.18, 0, -0.59);
+  doorPivot.rotation.y = -1.78;
+  const doorGlass = new THREE.Mesh(
+    new THREE.BoxGeometry(0.03, 1.28, 1.18),
+    new THREE.MeshPhysicalMaterial({ color: 0xd0ebf7, transparent: true, opacity: 0.16, roughness: 0.08, depthWrite: false })
+  );
+  doorGlass.position.set(0, 0, 0.59);
+  doorPivot.add(doorGlass);
+  const doorFrame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.04, 1.3, 1.2)), new THREE.LineBasicMaterial({ color: 0x74c698, transparent: true, opacity: 0.65 }));
+  doorFrame.position.set(0, 0, 0.59);
+  doorPivot.add(doorFrame);
+  boxGroup.add(doorPivot);
+
+  const pcb = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.12, 1.02), new THREE.MeshStandardMaterial({ color: 0x0c4230, roughness: 0.36, metalness: 0.22 }));
+  pcb.position.set(0.11, 0, 0);
+  boxGroup.add(pcb);
+
+  [[-0.48, -0.44], [-0.48, 0.44], [0.48, -0.44], [0.48, 0.44]].forEach(([y, z]) => {
+    const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.06, 12), goldMat);
+    hole.rotation.z = Math.PI / 2;
+    hole.position.set(0.11, y, z);
+    boxGroup.add(hole);
+  });
+
+  const j1Term = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.22), greenTerm);
+  j1Term.position.set(0.02, 0.4, -0.34);
+  boxGroup.add(j1Term);
+  const fuseGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 12), new THREE.MeshPhysicalMaterial({ color: 0xe2f3ff, transparent: true, opacity: 0.65 }));
+  fuseGlass.rotation.x = Math.PI / 2;
+  fuseGlass.position.set(0.04, 0.42, -0.05);
+  boxGroup.add(fuseGlass);
+  const c1Elco = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.16, 16), new THREE.MeshStandardMaterial({ color: 0x202731, roughness: 0.32, metalness: 0.55 }));
+  c1Elco.rotation.z = Math.PI / 2;
+  c1Elco.position.set(0.0, 0.4, 0.18);
+  boxGroup.add(c1Elco);
+  const c2Cer = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), new THREE.MeshStandardMaterial({ color: 0x2b7fff, roughness: 0.3 }));
+  c2Cer.scale.set(0.55, 1, 1);
+  c2Cer.position.set(0.03, 0.4, 0.34);
+  boxGroup.add(c2Cer);
+
+  const espPcb = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.28), new THREE.MeshStandardMaterial({ color: 0x152740, roughness: 0.35, metalness: 0.38 }));
+  espPcb.position.set(0.01, 0.04, -0.04);
+  boxGroup.add(espPcb);
+  const espChip = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.18, 0.18), metalMat);
+  espChip.position.set(-0.03, 0.04, -0.04);
+  boxGroup.add(espChip);
+  const espUsb = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.12), metalMat);
+  espUsb.position.set(-0.02, 0.24, -0.04);
+  boxGroup.add(espUsb);
+  [-0.14, 0.06].forEach((z) => {
+    const hdr = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.38, 0.035), darkMat);
+    hdr.position.set(0.06, 0.04, z);
+    boxGroup.add(hdr);
+  });
+
+  const mcuLedMat = new THREE.MeshStandardMaterial({ color: 0x74c698, emissive: 0x74c698, emissiveIntensity: 0.3, roughness: 0.2 });
+  const mcuLed = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 12), mcuLedMat);
+  mcuLed.position.set(-0.05, 0.17, -0.1);
+  boxGroup.add(mcuLed);
+
+  const resMats = [];
+  [-0.18, -0.08, 0.02, 0.12].forEach((y, ri) => {
+    const rMat = new THREE.MeshStandardMaterial({ color: ri < 2 ? 0xd9a86c : 0x6ba8d4, emissive: 0xe5ab4c, emissiveIntensity: 0, roughness: 0.45 });
+    const res = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.14, 10), rMat);
+    res.rotation.x = Math.PI / 2;
+    res.position.set(0.05, y, 0.3);
+    boxGroup.add(res);
+    resMats.push(rMat);
+  });
+
+  const servoPinMat = new THREE.MeshStandardMaterial({ color: 0xa78bfa, emissive: 0xa78bfa, emissiveIntensity: 0.05, roughness: 0.25 });
+  const servoPinHalo = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.016, 10, 20), servoPinMat);
+  servoPinHalo.rotation.y = Math.PI / 2;
+  servoPinHalo.position.set(-0.04, -0.1, -0.14);
+  boxGroup.add(servoPinHalo);
+
+  const relayLeds = [];
+  const relayCubeMats = [];
+  const relayHalos = [];
+  const relayCols = [0x38bdf8, 0x34d399, 0xfbbf24];
+  [-0.28, 0.0, 0.28].forEach((z, idx) => {
+    const cMat = new THREE.MeshStandardMaterial({ color: 0x1a68a6, emissive: relayCols[idx], emissiveIntensity: 0, roughness: 0.34, metalness: 0.22 });
+    const rCube = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 0.18), cMat);
+    rCube.position.set(0.0, -0.34, z);
+    boxGroup.add(rCube);
+    relayCubeMats.push(cMat);
+
+    const hMat = new THREE.MeshBasicMaterial({ color: relayCols[idx], transparent: true, opacity: 0 });
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.016, 10, 22), hMat);
+    halo.rotation.y = Math.PI / 2;
+    halo.position.set(-0.09, -0.34, z);
+    boxGroup.add(halo);
+    relayHalos.push({ mesh: halo, mat: hMat });
+
+    const lMat = new THREE.MeshStandardMaterial({ color: relayCols[idx], emissive: relayCols[idx], emissiveIntensity: 0.08 });
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), lMat);
+    led.position.set(-0.08, -0.22, z);
+    boxGroup.add(led);
+    relayLeds.push(lMat);
+  });
+
+  const pcbFocusLight = new THREE.PointLight(0xffffff, 0, 1.4, 2);
+  pcbFocusLight.position.set(-0.18, -0.34, 0);
+  boxGroup.add(pcbFocusLight);
+
+  const boxLight = new THREE.PointLight(0xffffff, 0.65, 2.6, 1.8);
+  boxLight.position.set(-3.1, 1.05, 0.15);
+  root.add(boxLight);
+
+  const ventPivot = new THREE.Group();
+  ventPivot.position.set(W / 4, H + R, 0);
+  root.add(ventPivot);
+  const ventGlass = new THREE.Mesh(
+    new THREE.PlaneGeometry(W / 2 - 0.16, rafterLen - 0.14),
+    new THREE.MeshPhysicalMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.22, roughness: 0.1, side: THREE.DoubleSide })
+  );
+  ventGlass.position.set(0, -R / 2, D / 4);
+  ventGlass.rotation.x = Math.PI / 2 - rafterAngle;
+  ventPivot.add(ventGlass);
+  const ventRim = new THREE.Mesh(new THREE.BoxGeometry(W / 2 - 0.12, 0.045, 0.045), darkMat);
+  ventRim.position.set(0, -R + 0.05, D / 2 - 0.05);
+  ventPivot.add(ventRim);
+
+  const servoUnit = new THREE.Group();
+  servoUnit.position.set(W / 4 + 0.52, H + R - 0.24, 0.2);
+  root.add(servoUnit);
+  const servoBody = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 0.14), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35, metalness: 0.25 }));
+  servoUnit.add(servoBody);
+  const servoHorn = new THREE.Group();
+  servoHorn.position.set(0, 0.12, 0.04);
+  const hornArm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.035, 0.05), new THREE.MeshStandardMaterial({ color: 0xf3f4f6, roughness: 0.3 }));
+  hornArm.position.x = 0.08;
+  servoHorn.add(hornArm);
+  servoUnit.add(servoHorn);
+
+  const lampCord = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.52, 10), darkMat);
+  lampCord.position.set(-0.35, H + R - 0.26, 0);
+  root.add(lampCord);
+  const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.24, 24, 1, true), darkMat);
+  lampShade.position.set(-0.35, H + R - 0.56, 0);
+  root.add(lampShade);
+  const lampBulbMat = new THREE.MeshStandardMaterial({ color: 0xfff4d6, emissive: 0xfbbf24, emissiveIntensity: 0.06, roughness: 0.15 });
+  const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 20), lampBulbMat);
+  lampBulb.position.set(-0.35, H + R - 0.65, 0);
+  root.add(lampBulb);
+  const lampConeMat = new THREE.MeshBasicMaterial({ color: 0xffd580, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+  const lampCone = new THREE.Mesh(new THREE.ConeGeometry(1.45, 2.05, 24, 1, true), lampConeMat);
+  lampCone.position.set(-0.35, H + R - 1.68, 0);
+  root.add(lampCone);
+  const lampLight = new THREE.PointLight(0xfbbf24, 0, 5.2, 1.4);
+  lampLight.position.set(-0.35, H + R - 0.72, 0);
+  root.add(lampLight);
+
+  const fanGroup = new THREE.Group();
+  fanGroup.position.set(W / 2 - 0.08, 1.32, -0.42);
+  root.add(fanGroup);
+  const fanHousing = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.62, 0.62), darkMat);
+  fanGroup.add(fanHousing);
+  const fanRotor = new THREE.Group();
+  fanRotor.position.x = -0.07;
+  const fanHub = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.07, 16), metalMat);
+  fanHub.rotation.z = Math.PI / 2;
+  fanRotor.add(fanHub);
+  for (let i = 0; i < 4; i++) {
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.22, 0.1), new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.35, metalness: 0.25 }));
+    const a = (i * Math.PI) / 2;
+    blade.position.set(0, Math.cos(a) * 0.15, Math.sin(a) * 0.15);
+    blade.rotation.x = a + 0.38;
+    fanRotor.add(blade);
+  }
+  fanGroup.add(fanRotor);
+
+  const airCount = quality === 'low' ? 16 : 32;
+  const airGeo = new THREE.BufferGeometry();
+  const airPos = new Float32Array(airCount * 3);
+  const airPh = new Float32Array(airCount);
+  for (let i = 0; i < airCount; i++) {
+    airPh[i] = Math.random();
+    airPos[i * 3] = 1.6;
+    airPos[i * 3 + 1] = 1.32 + (Math.random() - 0.5) * 0.44;
+    airPos[i * 3 + 2] = -0.42 + (Math.random() - 0.5) * 0.44;
+  }
+  airGeo.setAttribute('position', new THREE.BufferAttribute(airPos, 3));
+  const airMat = new THREE.PointsMaterial({ color: 0x6ee7b7, size: 0.055, transparent: true, opacity: 0 });
+  root.add(new THREE.Points(airGeo, airMat));
+
+  const tankGroup = new THREE.Group();
+  tankGroup.position.set(1.42, 0.58, 0.78);
+  root.add(tankGroup);
+  const tankGlass = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.38, 0.38, 1.12, 24),
+    new THREE.MeshPhysicalMaterial({ color: 0x8fb8cc, transparent: true, opacity: 0.22, roughness: 0.08, depthWrite: false })
+  );
+  tankGroup.add(tankGlass);
+  const tankWater = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.35, 0.35, 0.68, 24),
+    new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.48, roughness: 0.15 })
+  );
+  tankWater.position.y = -0.2;
+  tankGroup.add(tankWater);
+  const tankLid = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.05, 24), darkMat);
+  tankLid.position.y = 0.58;
+  tankGroup.add(tankLid);
+
+  const hcsrGroup = new THREE.Group();
+  hcsrGroup.position.set(1.42, 1.24, 0.78);
+  const hcsrBoard = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.05), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4 }));
+  hcsrGroup.add(hcsrBoard);
+  [-0.07, 0.07].forEach((x) => {
+    const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.07, 16), metalMat);
+    eye.rotation.x = Math.PI / 2;
+    eye.position.set(x, 0, 0.04);
+    hcsrGroup.add(eye);
+  });
+  root.add(hcsrGroup);
+
+  const pumpGroup = new THREE.Group();
+  pumpGroup.position.set(1.02, 0.22, 1.15);
+  root.add(pumpGroup);
+  const pumpMat = new THREE.MeshStandardMaterial({ color: 0x1b4d63, emissive: 0x38bdf8, emissiveIntensity: 0, roughness: 0.35, metalness: 0.42 });
+  const pumpBody = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.34, 20), pumpMat);
+  pumpGroup.add(pumpBody);
+  const pumpPipeCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(1.02, 0.38, 1.15),
+    new THREE.Vector3(0.95, 0.72, 0.88),
+    new THREE.Vector3(0.42, 0.78, 0.35),
+    new THREE.Vector3(0.08, 0.72, 0.15),
+  ]);
+  const pumpPipeMat = new THREE.MeshStandardMaterial({ color: 0x627c8c, emissive: 0x38bdf8, emissiveIntensity: 0, roughness: 0.25, metalness: 0.3 });
+  root.add(new THREE.Mesh(new THREE.TubeGeometry(pumpPipeCurve, 28, 0.025, 8, false), pumpPipeMat));
+
+  const sprayCount = quality === 'low' ? 28 : 56;
+  const sprayGeo = new THREE.BufferGeometry();
+  const sprayPos = new Float32Array(sprayCount * 3);
+  const sprayPh = new Float32Array(sprayCount);
+  const sprayAng = new Float32Array(sprayCount);
+  for (let i = 0; i < sprayCount; i++) {
+    sprayPh[i] = Math.random();
+    sprayAng[i] = (Math.random() - 0.5) * Math.PI * 1.4;
+    sprayPos[i * 3] = 0.08;
+    sprayPos[i * 3 + 1] = 0.72;
+    sprayPos[i * 3 + 2] = 0.15;
+  }
+  sprayGeo.setAttribute('position', new THREE.BufferAttribute(sprayPos, 3));
+  const sprayMat = new THREE.PointsMaterial({ color: 0x5cd3ff, size: 0.052, transparent: true, opacity: 0 });
+  root.add(new THREE.Points(sprayGeo, sprayMat));
+
+  const dhtGroup = new THREE.Group();
+  dhtGroup.position.set(-0.48, 1.48, -1.5);
+  const dhtBody = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.08), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45 }));
+  dhtGroup.add(dhtBody);
+  const dhtGrille = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.14, 0.09), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.6 }));
+  dhtGrille.position.y = 0.02;
+  dhtGroup.add(dhtGrille);
+  root.add(dhtGroup);
+
+  const ldrGroup = new THREE.Group();
+  ldrGroup.position.set(0.38, 1.48, -1.5);
+  const ldrPcb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.05), new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.4 }));
+  ldrGroup.add(ldrPcb);
+  const ldrDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.04, 16), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35 }));
+  ldrDisc.rotation.x = Math.PI / 2;
+  ldrDisc.position.set(0, 0.04, 0.03);
+  ldrGroup.add(ldrDisc);
+  root.add(ldrGroup);
+
+  const pulseCountPerWire = quality === 'low' ? 4 : 7;
+  const wiresByKey = {};
+  const flows = [];
+  const clipMat = new THREE.MeshStandardMaterial({ color: 0x11161d, roughness: 0.5, metalness: 0.5 });
+
+  const makeOrthoPath = (pts) => {
+    const path = new THREE.CurvePath();
+    for (let i = 0; i < pts.length - 1; i++) {
+      path.add(new THREE.LineCurve3(new THREE.Vector3(...pts[i]), new THREE.Vector3(...pts[i + 1])));
+    }
+    return path;
+  };
+
+  const addProCable = (pts, hex, radius, key) => {
+    const curve = makeOrthoPath(pts);
+    const wireMat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.08, roughness: 0.38, metalness: 0.35 });
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, pts.length * 10, radius, 8, false), wireMat);
+    root.add(tube);
+
+    for (let i = 1; i < pts.length - 1; i++) {
+      const clip = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.45, 8, 8), clipMat);
+      clip.position.set(...pts[i]);
+      root.add(clip);
+    }
+
+    const pulses = [];
+    const pGeo = new THREE.SphereGeometry(radius * 2.35, 10, 10);
+    for (let i = 0; i < pulseCountPerWire; i++) {
+      const pMat = new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0 });
+      const orb = new THREE.Mesh(pGeo, pMat);
+      orb.visible = false;
+      root.add(orb);
+      pulses.push({ mesh: orb, mat: pMat, offset: i / pulseCountPerWire });
+    }
+    const leadMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
+    const leadOrb = new THREE.Mesh(new THREE.SphereGeometry(radius * 3.4, 14, 14), leadMat);
+    leadOrb.visible = false;
+    root.add(leadOrb);
+
+    const entry = { curve, wireMat, pulses, leadOrb, leadMat, key, phase: 0, level: 0 };
+    flows.push(entry);
+    if (!wiresByKey[key]) wiresByKey[key] = entry;
+  };
+
+  addProCable([
+    [-2.26, 1.32, 0.0],
+    [-2.1, 1.32, 0.0],
+    [-2.1, 2.0, 0.0],
+    [-2.1, 2.0, -0.02],
+    [-2.1, 3.14, 0.0],
+    [-0.35, 3.14, 0.0],
+    [-0.35, 2.58, 0.0],
+  ], 0xfbbf24, 0.024, 'lamp');
+
+  addProCable([
+    [-2.26, 1.2, 0.14],
+    [-2.1, 1.2, 0.14],
+    [-2.1, 2.0, 0.14],
+    [-2.1, 3.08, 0.14],
+    [1.57, 3.08, 0.14],
+    [1.57, 2.91, 0.2],
+  ], 0xa78bfa, 0.023, 'servo');
+
+  addProCable([
+    [-2.26, 0.96, -0.22],
+    [-2.1, 0.96, -0.22],
+    [-2.1, 1.98, -0.22],
+    [-2.1, 1.98, -1.58],
+    [2.08, 1.98, -1.58],
+    [2.08, 1.98, -0.42],
+    [2.02, 1.32, -0.42],
+  ], 0x34d399, 0.024, 'fan');
+
+  addProCable([
+    [-2.26, 0.44, 0.3],
+    [-2.1, 0.44, 0.3],
+    [-2.1, 0.07, 0.3],
+    [-2.1, 0.07, 1.56],
+    [1.02, 0.07, 1.56],
+    [1.02, 0.07, 1.15],
+    [1.02, 0.22, 1.15],
+  ], 0x38bdf8, 0.026, 'pump');
+
+  addProCable([
+    [-2.26, 0.72, 0.08],
+    [-2.1, 0.72, 0.08],
+    [-2.1, 0.38, 0.08],
+    [-2.1, 0.38, 0.55],
+    [-0.82, 0.38, 0.55],
+    [-0.82, 0.48, 0.55],
+  ], 0xc8916f, 0.017, 'sensor');
+
+  addProCable([
+    [-2.26, 1.06, -0.34],
+    [-2.1, 1.06, -0.34],
+    [-2.1, 1.48, -0.34],
+    [-2.1, 1.48, -1.52],
+    [-0.48, 1.48, -1.52],
+    [0.38, 1.48, -1.52],
+  ], 0xe5ab4c, 0.017, 'sensor');
+
+  addProCable([
+    [-2.1, 1.48, -1.52],
+    [1.42, 1.48, -1.52],
+    [1.42, 1.48, 0.78],
+    [1.42, 1.24, 0.78],
+  ], 0x6cb0c7, 0.016, 'sensor');
+
+  const TOUR_STEPS = {
+    lamp: {
+      key: 'lamp',
+      pin: 'Relay CH3 · GPIO10',
+      boxTitle: 'Kotak PCB → Relay CH3 (Lampu AC)',
+      boxDesc: 'ESP32-C3 memicu Relay CH3 di dalam panel untuk menyalurkan arus AC 220V.',
+      cableTitle: 'Arus Mengalir ke Atap Greenhouse',
+      cableDesc: 'Kabel jalur atas mengikuti tiang & balok rangka menuju fitting lampu di dalam.',
+      destTitle: 'Lampu AC 220V Menyala (Interior)',
+      destDesc: 'Lampu menerangi tanaman di dalam greenhouse saat cahaya LDR < 30%.',
+      destPos: [0.65, 1.65, 1.15],
+      destTarget: [-0.35, 2.38, 0.0],
+    },
+    servo: {
+      key: 'servo',
+      pin: 'PWM LEDC · GPIO20',
+      boxTitle: 'Kotak PCB → Jalur Servo SG90',
+      boxDesc: 'ESP32-C3 mengirim sinyal PWM 50Hz dari GPIO20 menuju atap ventilasi.',
+      cableTitle: 'Sinyal PWM Mengikuti Rangka Atas',
+      cableDesc: 'Jalur kendali rapi menyusuri balok puncak menuju aktuator mikro-servo.',
+      destTitle: 'Servo SG90 Membuka Atap 90°',
+      destDesc: 'Horn servo berputar membuka panel ventilasi untuk membuang panas > 30°C.',
+      destPos: [2.45, 3.25, 2.1],
+      destTarget: [1.3, 2.75, 0.25],
+    },
+    fan: {
+      key: 'fan',
+      pin: 'Relay CH2 · GPIO7',
+      boxTitle: 'Kotak PCB → Relay CH2 (Kipas DC)',
+      boxDesc: 'ESP32-C3 mengaktifkan Relay CH2 (GPIO7) untuk menyalakan kipas sirkulasi.',
+      cableTitle: 'Arus DC Menyusuri Rangka Belakang',
+      cableDesc: 'Kabel daya DC terpasang rapi sepanjang balok belakang ke dinding kanan.',
+      destTitle: 'Kipas DC Berputar & Sirkulasi Udara',
+      destDesc: 'Baling-baling menarik udara panas keluar dari dalam greenhouse.',
+      destPos: [0.45, 1.45, 0.65],
+      destTarget: [2.02, 1.32, -0.42],
+    },
+    pump: {
+      key: 'pump',
+      pin: 'Relay CH1 · GPIO6',
+      boxTitle: 'Kotak PCB → Relay CH1 (Pompa Air)',
+      boxDesc: 'Saat tanah kering (< 35%), ESP32-C3 menyalakan Relay CH1 di dalam panel.',
+      cableTitle: 'Arus DC Menyusuri Rangka Bawah',
+      cableDesc: 'Kabel daya 5V mengalir rapi di sepanjang sisi bawah menuju unit pompa.',
+      destTitle: 'Pompa Menyiram & Tanah Menjadi Basah',
+      destDesc: 'Air dipompa dari tangki ke media tanam hingga kelembapan tanah mencapai ≥ 55%.',
+      destPos: [-0.95, 1.25, 1.25],
+      destTarget: [0.35, 0.42, 0.45],
+    },
+    sensor: {
+      key: 'sensor',
+      pin: 'DHT22 · LDR · Soil · HC-SR04',
+      boxTitle: 'Kotak PCB → Bus Sensor 3,3V',
+      boxDesc: 'ESP32-C3 membaca data real-time dari sensor tanah, DHT22, LDR, dan HC-SR04.',
+      cableTitle: 'Jalur Data Sensor di Dalam Greenhouse',
+      cableDesc: 'Kabel sensor tersusun rapi menuju probe tanah, dinding belakang, dan tangki.',
+      destTitle: 'Sensor DHT22, LDR & Ultrasonik Aktif',
+      destDesc: 'Memantau suhu, kelembapan udara, cahaya, dan tinggi air tangki terus-menerus.',
+      destPos: [-0.25, 1.45, 0.45],
+      destTarget: [0.15, 1.35, -1.2],
+    },
+  };
+
+  const BOX_CAM = { pos: [-4.2, 1.28, 1.1], target: [-2.35, 0.92, 0.12] };
+  const ORDER_ALL = ['lamp', 'servo', 'fan', 'pump', 'sensor'];
+  const STEP_DUR = 5.6;
+
+  const st = {
+    fanSpeed: 0,
+    servoDeg: 0,
+    soilWetness: 0,
+    pumpFlow: 0,
+    tourTime: 0,
+    lastTargetMode: '',
+    lastNotifiedKey: '',
+  };
+
+  return {
+    presets: {
+      all: { pos: [-4.1, 3.1, 5.1], target: [-0.25, 1.15, 0.1] },
+      box: { pos: [-4.15, 1.22, 0.95], target: [-2.35, 0.92, 0.12] },
+      lamp: { pos: [0.65, 1.65, 1.15], target: [-0.35, 2.38, 0.0] },
+      servo: { pos: [2.45, 3.25, 2.1], target: [1.3, 2.75, 0.25] },
+      fan: { pos: [0.45, 1.45, 0.65], target: [2.02, 1.32, -0.42] },
+      pump: { pos: [-0.95, 1.25, 1.25], target: [0.35, 0.42, 0.45] },
+      sensor: { pos: [-0.25, 1.45, 0.45], target: [0.15, 1.35, -1.2] },
+    },
+    update(dt, elapsed, data) {
+      const tour = data.circuitTour || { active: false, target: 'all' };
+      const freePrev = data.freePreview || {};
+      const status = data.connStatus || 'offline';
+      const isOnline = status === 'online';
+      const isProv = status === 'provisioning';
+
+      if (tour.target !== st.lastTargetMode) {
+        st.lastTargetMode = tour.target;
+        st.tourTime = 0;
+      }
+
+      let cameraOverride = null;
+      let tourActiveKey = null;
+      let tourPhase = 'idle';
+      let tourLeadU = -1;
+
+      if (tour.active) {
+        st.tourTime += dt;
+        const list = tour.target === 'all' ? ORDER_ALL : [TOUR_STEPS[tour.target] ? tour.target : 'lamp'];
+        const totalIdx = Math.floor(st.tourTime / STEP_DUR) % list.length;
+        const localT = (st.tourTime % STEP_DUR) / STEP_DUR;
+        const step = TOUR_STEPS[list[totalIdx]];
+        tourActiveKey = step.key;
+
+        const wire = wiresByKey[step.key];
+        let hudTitle = step.boxTitle;
+        let hudDesc = step.boxDesc;
+
+        if (localT < 0.26) {
+          tourPhase = 'box';
+          tourLeadU = 0.02;
+          cameraOverride = { pos: BOX_CAM.pos, target: BOX_CAM.target };
+        } else if (localT < 0.64) {
+          tourPhase = 'cable';
+          const u = (localT - 0.26) / 0.38;
+          tourLeadU = clamp(u, 0, 1);
+          const pt = wire.curve.getPointAt(tourLeadU);
+          cameraOverride = {
+            pos: [lerp(BOX_CAM.pos[0], step.destPos[0], u), lerp(BOX_CAM.pos[1], step.destPos[1], u) + Math.sin(u * Math.PI) * 0.45, lerp(BOX_CAM.pos[2], step.destPos[2], u)],
+            target: [pt.x, pt.y, pt.z],
+          };
+          hudTitle = step.cableTitle;
+          hudDesc = step.cableDesc;
+        } else {
+          tourPhase = 'dest';
+          tourLeadU = 1;
+          cameraOverride = { pos: step.destPos, target: step.destTarget };
+          hudTitle = step.destTitle;
+          hudDesc = step.destDesc;
+        }
+
+        const sig = `${step.key}:${tourPhase}`;
+        if (sig !== st.lastNotifiedKey && typeof data.onTourStep === 'function') {
+          st.lastNotifiedKey = sig;
+          data.onTourStep({ key: step.key, phase: tourPhase, pin: step.pin, title: hudTitle, desc: hudDesc });
+        }
+      } else {
+        st.tourTime = 0;
+        if (st.lastNotifiedKey !== '') {
+          st.lastNotifiedKey = '';
+          if (typeof data.onTourStep === 'function') data.onTourStep(null);
+        }
+      }
+
+      const tourArrived = (k) => tour.active && tourActiveKey === k && tourPhase === 'dest';
+      const tourFlowing = (k) => tour.active && tourActiveKey === k && tourPhase !== 'box';
+
+      const pumpOn = (isOnline && !!data.pump) || (!tour.active && !!freePrev.pump) || tourFlowing('pump');
+      const fanOn = (isOnline && !!data.fan) || (!tour.active && !!freePrev.fan) || tourFlowing('fan');
+      const lampOn = (isOnline && !!data.lamp) || (!tour.active && !!freePrev.lamp) || tourFlowing('lamp');
+      const servoOn = (isOnline && (!!data.servo || (typeof data.servoAngle === 'number' && data.servoAngle > 2))) || (!tour.active && !!freePrev.servo) || tourFlowing('servo');
+      const sensorOn = isOnline || (!tour.active && !!freePrev.sensor) || tourFlowing('sensor');
+
+      const pumpAct = (isOnline && !!data.pump) || (!tour.active && !!freePrev.pump) || tourArrived('pump');
+      const fanAct = (isOnline && !!data.fan) || (!tour.active && !!freePrev.fan) || tourArrived('fan');
+      const lampAct = (isOnline && !!data.lamp) || (!tour.active && !!freePrev.lamp) || tourArrived('lamp');
+      const servoDegTgt = tourArrived('servo') || (!tour.active && !!freePrev.servo)
+        ? 90
+        : isOnline
+          ? (typeof data.servoAngle === 'number' && data.servoAngle >= 0 ? data.servoAngle : (data.servo ? 90 : 0))
+          : 0;
+
+      const anyActive = isOnline || tour.active || pumpOn || fanOn || lampOn || servoOn || sensorOn;
+      if (anyActive) {
+        mcuLedMat.color.setHex(0x74c698);
+        mcuLedMat.emissive.setHex(0x74c698);
+        mcuLedMat.emissiveIntensity = 1.6 + Math.sin(elapsed * 5) * 0.4;
+      } else if (isProv) {
+        mcuLedMat.color.setHex(0xf59e0b);
+        mcuLedMat.emissive.setHex(0xf59e0b);
+        mcuLedMat.emissiveIntensity = 1.5 + Math.sin(elapsed * 7) * 0.5;
+      } else {
+        mcuLedMat.color.setHex(0x64748b);
+        mcuLedMat.emissive.setHex(0x64748b);
+        mcuLedMat.emissiveIntensity = 0.1;
+      }
+
+      const pulseBeat = 0.72 + Math.sin(elapsed * 8) * 0.28;
+      const pcbPumpGlow = pumpOn || (tour.active && tourActiveKey === 'pump');
+      const pcbFanGlow = fanOn || (tour.active && tourActiveKey === 'fan');
+      const pcbLampGlow = lampOn || (tour.active && tourActiveKey === 'lamp');
+      const pcbServoGlow = servoOn || (tour.active && tourActiveKey === 'servo');
+      const pcbSensorGlow = (tour.active && tourActiveKey === 'sensor') || (!tour.active && !!freePrev.sensor);
+
+      [pcbPumpGlow, pcbFanGlow, pcbLampGlow].forEach((on, idx) => {
+        relayLeds[idx].emissiveIntensity = lerp(relayLeds[idx].emissiveIntensity, on ? 3.0 * pulseBeat : 0.08, dt * 8);
+        relayCubeMats[idx].emissiveIntensity = lerp(relayCubeMats[idx].emissiveIntensity, on ? 0.65 * pulseBeat : 0, dt * 8);
+        relayHalos[idx].mat.opacity = lerp(relayHalos[idx].mat.opacity, on ? 0.92 * pulseBeat : 0, dt * 8);
+        const s = on ? 1 + Math.sin(elapsed * 8) * 0.08 : 0.85;
+        relayHalos[idx].mesh.scale.set(s, s, s);
+      });
+
+      servoPinMat.emissiveIntensity = lerp(servoPinMat.emissiveIntensity, pcbServoGlow ? 2.4 * pulseBeat : 0.05, dt * 8);
+      const sScale = pcbServoGlow ? 1 + Math.sin(elapsed * 8) * 0.1 : 0.85;
+      servoPinHalo.scale.set(sScale, sScale, sScale);
+      resMats.forEach((rm) => {
+        rm.emissiveIntensity = lerp(rm.emissiveIntensity, pcbSensorGlow ? 0.85 * pulseBeat : 0, dt * 7);
+      });
+
+      if (tour.active && tourPhase === 'box') {
+        const lightMap = {
+          pump: { z: -0.28, y: -0.34, col: 0x38bdf8 },
+          fan: { z: 0.0, y: -0.34, col: 0x34d399 },
+          lamp: { z: 0.28, y: -0.34, col: 0xfbbf24 },
+          servo: { z: -0.14, y: -0.1, col: 0xa78bfa },
+          sensor: { z: 0.3, y: 0.0, col: 0xe5ab4c },
+        };
+        const lm = lightMap[tourActiveKey] || lightMap.lamp;
+        pcbFocusLight.color.setHex(lm.col);
+        pcbFocusLight.position.set(-0.22, lm.y, lm.z);
+        pcbFocusLight.intensity = lerp(pcbFocusLight.intensity, 2.2 * pulseBeat, dt * 8);
+      } else {
+        pcbFocusLight.intensity = lerp(pcbFocusLight.intensity, 0, dt * 6);
+      }
+
+      st.pumpFlow = lerp(st.pumpFlow, pumpAct ? 1 : 0, dt * 5);
+      pumpMat.emissiveIntensity = st.pumpFlow * 0.95;
+      pumpPipeMat.emissiveIntensity = st.pumpFlow * 0.9;
+      sprayMat.opacity = st.pumpFlow * 0.92;
+      if (st.pumpFlow > 0.04) {
+        const sPos = sprayGeo.attributes.position;
+        for (let i = 0; i < sprayCount; i++) {
+          sprayPh[i] = (sprayPh[i] + dt * 1.45) % 1;
+          const t = sprayPh[i];
+          const spread = 0.58 * t;
+          sPos.setXYZ(
+            i,
+            0.08 - t * 0.65 + Math.cos(sprayAng[i]) * spread * 0.45,
+            0.72 + t * 0.12 - t * t * 0.48,
+            0.15 + Math.sin(sprayAng[i]) * spread * 0.55
+          );
+        }
+        sPos.needsUpdate = true;
+      }
+
+      const tgtWet = pumpAct ? 1 : (isOnline && typeof data.soilMoisture === 'number' && data.soilMoisture >= 0 ? clamp(data.soilMoisture / 100, 0, 1) : 0);
+      st.soilWetness = lerp(st.soilWetness, tgtWet, dt * 1.6);
+      soilMat.color.copy(soilDryColor).lerp(soilWetColor, st.soilWetness);
+
+      st.fanSpeed = lerp(st.fanSpeed, fanAct ? 16 : 0, dt * 3.5);
+      fanRotor.rotation.x += st.fanSpeed * dt;
+      airMat.opacity = clamp(st.fanSpeed / 16, 0, 1) * 0.8;
+      if (st.fanSpeed > 0.5) {
+        const aPos = airGeo.attributes.position;
+        for (let i = 0; i < airCount; i++) {
+          airPh[i] = (airPh[i] + dt * 1.2) % 1;
+          aPos.setX(i, 1.15 + airPh[i] * 1.05);
+        }
+        aPos.needsUpdate = true;
+      }
+
+      lampBulbMat.emissiveIntensity = lerp(lampBulbMat.emissiveIntensity, lampAct ? 3.4 : 0.06, dt * 5.5);
+      lampLight.intensity = lerp(lampLight.intensity, lampAct ? 6.2 : 0, dt * 5.5);
+      lampConeMat.opacity = lerp(lampConeMat.opacity, lampAct ? 0.13 : 0, dt * 5.5);
+
+      st.servoDeg = lerp(st.servoDeg, servoDegTgt, dt * 5.5);
+      servoHorn.rotation.z = -(st.servoDeg * Math.PI) / 180;
+      ventPivot.rotation.x = -(st.servoDeg / 90) * 0.58;
+
+      const activeMap = {
+        pump: pumpOn,
+        fan: fanOn,
+        lamp: lampOn,
+        servo: servoOn,
+        sensor: sensorOn,
+      };
+
+      flows.forEach((f) => {
+        const on = !!activeMap[f.key];
+        f.level = lerp(f.level, on ? 1 : 0, dt * 6);
+        f.wireMat.emissiveIntensity = 0.06 + f.level * (f.key === 'sensor' ? 0.65 : 1.15);
+        const spd = f.key === 'sensor' ? 0.36 : 0.56;
+        f.phase = (f.phase + dt * spd) % 1;
+        f.pulses.forEach((p) => {
+          if (f.level < 0.05) {
+            p.mesh.visible = false;
+            return;
+          }
+          p.mesh.visible = true;
+          const u = (f.phase + p.offset) % 1;
+          p.mesh.position.copy(f.curve.getPointAt(u));
+          p.mat.opacity = f.level * 0.94;
+        });
+
+        if (tour.active && tourActiveKey === f.key && tourLeadU >= 0 && tourLeadU <= 1 && tourPhase === 'cable') {
+          f.leadOrb.visible = true;
+          f.leadOrb.position.copy(f.curve.getPointAt(tourLeadU));
+          f.leadMat.opacity = 1;
+        } else {
+          f.leadOrb.visible = false;
+        }
+      });
+
+      return cameraOverride;
+    },
+  };
+}
+
 const BUILDERS = {
   greenhouse: buildGreenhouseScene,
   water: buildWaterScene,
@@ -972,11 +1800,200 @@ const BUILDERS = {
   lighting: buildLightingScene,
   temperature: buildTemperatureScene,
   soil: buildSoilScene,
+  circuit: buildCircuitScene,
 };
+
+function createSceneInstance(container, type, getState) {
+  if (!container || !BUILDERS[type]) return null;
+  const quality = document.documentElement.dataset.quality || 'high';
+  const pal = getThemePalette();
+  const w = Math.max(container.clientWidth, 240);
+  const h = Math.max(container.clientHeight, 200);
+
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: quality !== 'low', alpha: true, powerPreference: 'high-performance' });
+  } catch {
+    container.innerHTML = '<div style="display:grid;place-items:center;height:100%;color:var(--mut);font-family:var(--font-mono);font-size:12px">WebGL tidak tersedia</div>';
+    return null;
+  }
+
+  const dprCap = quality === 'low' ? 1 : quality === 'medium' ? 1.5 : 2;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+  renderer.setSize(w, h);
+  renderer.shadowMap.enabled = quality !== 'low';
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = document.documentElement.dataset.theme === 'dark' ? 1.08 : 1.02;
+
+  container.innerHTML = '';
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(pal.fog, 0.042);
+
+  const camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 60);
+  const hemi = new THREE.HemisphereLight(pal.amb, pal.floor, document.documentElement.dataset.theme === 'dark' ? 0.65 : 1.05);
+  scene.add(hemi);
+
+  const keyLight = new THREE.DirectionalLight(pal.key, document.documentElement.dataset.theme === 'dark' ? 1.15 : 1.35);
+  keyLight.position.set(6, 9, 6);
+  keyLight.castShadow = quality !== 'low';
+  keyLight.shadow.mapSize.set(quality === 'high' ? 1024 : 512, quality === 'high' ? 1024 : 512);
+  scene.add(keyLight);
+
+  const rimLight = new THREE.DirectionalLight(pal.rim, 0.55);
+  rimLight.position.set(-6, 4, -5);
+  scene.add(rimLight);
+
+  const model = BUILDERS[type](scene, pal, quality);
+  const initial = model.presets.all;
+  const target = new THREE.Vector3(...initial.target);
+  const desiredTarget = target.clone();
+  const desiredPos = new THREE.Vector3(...initial.pos);
+  camera.position.copy(desiredPos);
+
+  let yaw = Math.atan2(desiredPos.x - target.x, desiredPos.z - target.z);
+  let pitch = Math.atan2(desiredPos.y - target.y, Math.hypot(desiredPos.x - target.x, desiredPos.z - target.z));
+  let radius = desiredPos.distanceTo(target);
+  let targetYaw = yaw;
+  let targetPitch = pitch;
+  let targetRadius = radius;
+  let dragging = false;
+  let lastX = 0, lastY = 0;
+  let hoverX = 0, hoverY = 0;
+
+  const onDown = (e) => {
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    renderer.domElement.setPointerCapture(e.pointerId);
+  };
+  const onMove = (e) => {
+    const rect = renderer.domElement.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      hoverX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      hoverY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    }
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    targetYaw -= dx * 0.008;
+    targetPitch = clamp(targetPitch + dy * 0.006, 0.08, 1.32);
+  };
+  const onLeave = () => { hoverX = 0; hoverY = 0; };
+  const onUp = () => { dragging = false; };
+  const onWheel = (e) => {
+    e.preventDefault();
+    targetRadius = clamp(targetRadius + e.deltaY * 0.004, 2.4, 11);
+  };
+
+  renderer.domElement.addEventListener('pointerdown', onDown);
+  renderer.domElement.addEventListener('pointermove', onMove);
+  renderer.domElement.addEventListener('pointerleave', onLeave);
+  renderer.domElement.addEventListener('pointerup', onUp);
+  renderer.domElement.addEventListener('pointercancel', onUp);
+  renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
+
+  const onResize = () => {
+    const nw = Math.max(container.clientWidth, 220);
+    const nh = Math.max(container.clientHeight, 180);
+    camera.aspect = nw / nh;
+    camera.updateProjectionMatrix();
+    renderer.setSize(nw, nh);
+  };
+  const ro = new ResizeObserver(onResize);
+  ro.observe(container);
+
+  const clock = new THREE.Clock();
+  let rafId = 0;
+  let visible = true;
+  const io = new IntersectionObserver((entries) => {
+    visible = entries[0]?.isIntersecting ?? true;
+  }, { threshold: 0.05 });
+  io.observe(container);
+
+  const tick = () => {
+    rafId = requestAnimationFrame(tick);
+    if (!visible || document.hidden) return;
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const elapsed = clock.elapsedTime;
+    const motionOn = document.documentElement.dataset.motion !== 'off';
+
+    const camOvr = model.update(dt, elapsed, getState());
+    if (camOvr && !dragging) {
+      desiredTarget.set(...camOvr.target);
+      const dp = new THREE.Vector3(...camOvr.pos);
+      const oYaw = Math.atan2(dp.x - desiredTarget.x, dp.z - desiredTarget.z);
+      const oPitch = clamp(Math.atan2(dp.y - desiredTarget.y, Math.hypot(dp.x - desiredTarget.x, dp.z - desiredTarget.z)), 0.08, 1.32);
+      const oRad = clamp(dp.distanceTo(desiredTarget), 2.0, 11);
+      let dYaw = oYaw - targetYaw;
+      while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+      while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+      targetYaw += dYaw * Math.min(1, dt * 4.2);
+      targetPitch = lerp(targetPitch, oPitch, dt * 4.2);
+      targetRadius = lerp(targetRadius, oRad, dt * 4.2);
+    } else if (!dragging && motionOn) {
+      targetYaw += dt * (type === 'circuit' ? 0.035 : 0.085);
+    }
+    const pYaw = targetYaw + (motionOn && !dragging && !camOvr ? hoverX * 0.14 : 0);
+    const pPitch = clamp(targetPitch + (motionOn && !dragging && !camOvr ? hoverY * 0.08 : 0), 0.08, 1.32);
+    yaw = lerp(yaw, pYaw, dt * 6.0);
+    pitch = lerp(pitch, pPitch, dt * 6.0);
+    radius = lerp(radius, targetRadius, dt * 6.0);
+    target.lerp(desiredTarget, dt * 4.5);
+
+    camera.position.set(
+      target.x + Math.cos(pitch) * Math.sin(yaw) * radius,
+      target.y + Math.sin(pitch) * radius,
+      target.z + Math.cos(pitch) * Math.cos(yaw) * radius
+    );
+    camera.lookAt(target);
+
+    renderer.render(scene, camera);
+  };
+  tick();
+
+  return {
+    type,
+    container,
+    focusPreset(name) {
+      const p = model.presets[name];
+      if (!p) return;
+      desiredTarget.set(...p.target);
+      const dp = new THREE.Vector3(...p.pos);
+      targetYaw = Math.atan2(dp.x - desiredTarget.x, dp.z - desiredTarget.z);
+      targetPitch = Math.atan2(dp.y - desiredTarget.y, Math.hypot(dp.x - desiredTarget.x, dp.z - desiredTarget.z));
+      targetRadius = dp.distanceTo(desiredTarget);
+    },
+    dispose() {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+      io.disconnect();
+      renderer.domElement.removeEventListener('pointerdown', onDown);
+      renderer.domElement.removeEventListener('pointermove', onMove);
+      renderer.domElement.removeEventListener('pointerleave', onLeave);
+      renderer.domElement.removeEventListener('pointerup', onUp);
+      renderer.domElement.removeEventListener('pointercancel', onUp);
+      renderer.domElement.removeEventListener('wheel', onWheel);
+      scene.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+          else obj.material.dispose();
+        }
+      });
+      renderer.dispose();
+    },
+  };
+}
 
 export const SceneManager = {
   active: null,
-  stateData: { temperature: -99, humidity: -99, soilMoisture: -1, light: -1, waterLevel: -1, pump: false, fan: false, lamp: false, servo: false, servoAngle: -1 },
+  aux: {},
+  stateData: { temperature: -99, humidity: -99, soilMoisture: -1, light: -1, waterLevel: -1, pump: false, fan: false, lamp: false, servo: false, servoAngle: -1, connStatus: 'offline', simCircuit: null },
 
   setData(d) {
     Object.assign(this.stateData, d);
@@ -984,178 +2001,23 @@ export const SceneManager = {
 
   mount(container, type) {
     this.unmount();
-    if (!container || !BUILDERS[type]) return;
-    const quality = document.documentElement.dataset.quality || 'high';
-    const pal = getThemePalette();
-    const w = Math.max(container.clientWidth, 300);
-    const h = Math.max(container.clientHeight, 260);
+    this.active = createSceneInstance(container, type, () => this.stateData);
+  },
 
-    let renderer;
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: quality !== 'low', alpha: true, powerPreference: 'high-performance' });
-    } catch {
-      container.innerHTML = '<div style="display:grid;place-items:center;height:100%;color:var(--mut);font-family:var(--font-mono);font-size:12px">WebGL tidak tersedia di perangkat ini</div>';
-      return;
+  mountAux(slot, container, type) {
+    this.unmountAux(slot);
+    this.aux[slot] = createSceneInstance(container, type, () => this.stateData);
+  },
+
+  focusAux(slot, preset) {
+    if (this.aux[slot]) this.aux[slot].focusPreset(preset);
+  },
+
+  unmountAux(slot) {
+    if (this.aux[slot]) {
+      this.aux[slot].dispose();
+      delete this.aux[slot];
     }
-
-    const dprCap = quality === 'low' ? 1 : quality === 'medium' ? 1.5 : 2;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
-    renderer.setSize(w, h);
-    renderer.shadowMap.enabled = quality !== 'low';
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = document.documentElement.dataset.theme === 'dark' ? 1.08 : 1.02;
-
-    container.innerHTML = '';
-    container.appendChild(renderer.domElement);
-
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(pal.fog, 0.042);
-
-    const camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 60);
-    const hemi = new THREE.HemisphereLight(pal.amb, pal.floor, document.documentElement.dataset.theme === 'dark' ? 0.65 : 1.05);
-    scene.add(hemi);
-
-    const keyLight = new THREE.DirectionalLight(pal.key, document.documentElement.dataset.theme === 'dark' ? 1.15 : 1.35);
-    keyLight.position.set(6, 9, 6);
-    keyLight.castShadow = quality !== 'low';
-    keyLight.shadow.mapSize.set(quality === 'high' ? 1024 : 512, quality === 'high' ? 1024 : 512);
-    scene.add(keyLight);
-
-    const rimLight = new THREE.DirectionalLight(pal.rim, 0.55);
-    rimLight.position.set(-6, 4, -5);
-    scene.add(rimLight);
-
-    const model = BUILDERS[type](scene, pal, quality);
-    const initial = model.presets.all;
-    const target = new THREE.Vector3(...initial.target);
-    const desiredTarget = target.clone();
-    const desiredPos = new THREE.Vector3(...initial.pos);
-    camera.position.copy(desiredPos);
-
-    let yaw = Math.atan2(desiredPos.x - target.x, desiredPos.z - target.z);
-    let pitch = Math.atan2(desiredPos.y - target.y, Math.hypot(desiredPos.x - target.x, desiredPos.z - target.z));
-    let radius = desiredPos.distanceTo(target);
-    let targetYaw = yaw;
-    let targetPitch = pitch;
-    let targetRadius = radius;
-    let dragging = false;
-    let lastX = 0, lastY = 0;
-    let hoverX = 0, hoverY = 0;
-
-    const onDown = (e) => {
-      dragging = true;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      renderer.domElement.setPointerCapture(e.pointerId);
-    };
-    const onMove = (e) => {
-      const rect = renderer.domElement.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        hoverX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-        hoverY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-      }
-      if (!dragging) return;
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      targetYaw -= dx * 0.008;
-      targetPitch = clamp(targetPitch + dy * 0.006, 0.08, 1.32);
-    };
-    const onLeave = () => { hoverX = 0; hoverY = 0; };
-    const onUp = () => { dragging = false; };
-    const onWheel = (e) => {
-      e.preventDefault();
-      targetRadius = clamp(targetRadius + e.deltaY * 0.004, 2.6, 11);
-    };
-
-    renderer.domElement.addEventListener('pointerdown', onDown);
-    renderer.domElement.addEventListener('pointermove', onMove);
-    renderer.domElement.addEventListener('pointerleave', onLeave);
-    renderer.domElement.addEventListener('pointerup', onUp);
-    renderer.domElement.addEventListener('pointercancel', onUp);
-    renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
-
-    const onResize = () => {
-      const nw = Math.max(container.clientWidth, 240);
-      const nh = Math.max(container.clientHeight, 220);
-      camera.aspect = nw / nh;
-      camera.updateProjectionMatrix();
-      renderer.setSize(nw, nh);
-    };
-    const ro = new ResizeObserver(onResize);
-    ro.observe(container);
-
-    const clock = new THREE.Clock();
-    let rafId = 0;
-    let visible = true;
-    const io = new IntersectionObserver((entries) => {
-      visible = entries[0]?.isIntersecting ?? true;
-    }, { threshold: 0.05 });
-    io.observe(container);
-
-    const tick = () => {
-      rafId = requestAnimationFrame(tick);
-      if (!visible || document.hidden) return;
-      const dt = Math.min(clock.getDelta(), 0.05);
-      const elapsed = clock.elapsedTime;
-      const motionOn = document.documentElement.dataset.motion !== 'off';
-
-      if (!dragging && motionOn) {
-        targetYaw += dt * 0.085;
-      }
-      const pYaw = targetYaw + (motionOn && !dragging ? hoverX * 0.14 : 0);
-      const pPitch = clamp(targetPitch + (motionOn && !dragging ? hoverY * 0.08 : 0), 0.08, 1.32);
-      yaw = lerp(yaw, pYaw, dt * 6.5);
-      pitch = lerp(pitch, pPitch, dt * 6.5);
-      radius = lerp(radius, targetRadius, dt * 6.5);
-      target.lerp(desiredTarget, dt * 5.5);
-
-      camera.position.set(
-        target.x + Math.cos(pitch) * Math.sin(yaw) * radius,
-        target.y + Math.sin(pitch) * radius,
-        target.z + Math.cos(pitch) * Math.cos(yaw) * radius
-      );
-      camera.lookAt(target);
-
-      model.update(dt, elapsed, this.stateData);
-      renderer.render(scene, camera);
-    };
-    tick();
-
-    this.active = {
-      type,
-      container,
-      focusPreset(name) {
-        const p = model.presets[name];
-        if (!p) return;
-        desiredTarget.set(...p.target);
-        const dp = new THREE.Vector3(...p.pos);
-        targetYaw = Math.atan2(dp.x - desiredTarget.x, dp.z - desiredTarget.z);
-        targetPitch = Math.atan2(dp.y - desiredTarget.y, Math.hypot(dp.x - desiredTarget.x, dp.z - desiredTarget.z));
-        targetRadius = dp.distanceTo(desiredTarget);
-      },
-      dispose() {
-        cancelAnimationFrame(rafId);
-        ro.disconnect();
-        io.disconnect();
-        renderer.domElement.removeEventListener('pointerdown', onDown);
-        renderer.domElement.removeEventListener('pointermove', onMove);
-        renderer.domElement.removeEventListener('pointerleave', onLeave);
-        renderer.domElement.removeEventListener('pointerup', onUp);
-        renderer.domElement.removeEventListener('pointercancel', onUp);
-        renderer.domElement.removeEventListener('wheel', onWheel);
-        scene.traverse((obj) => {
-          if (obj.geometry) obj.geometry.dispose();
-          if (obj.material) {
-            if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
-            else obj.material.dispose();
-          }
-        });
-        renderer.dispose();
-      },
-    };
   },
 
   focus(preset) {
@@ -1163,9 +2025,14 @@ export const SceneManager = {
   },
 
   refreshTheme() {
-    if (!this.active) return;
-    const { container, type } = this.active;
-    this.mount(container, type);
+    if (this.active) {
+      const { container, type } = this.active;
+      this.mount(container, type);
+    }
+    Object.keys(this.aux).forEach((slot) => {
+      const inst = this.aux[slot];
+      if (inst) this.mountAux(slot, inst.container, inst.type);
+    });
   },
 
   unmount() {

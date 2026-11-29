@@ -1530,6 +1530,67 @@ svg {
   margin-left: -4px;
 }
 
+.tour-hud-card {
+  position: absolute;
+  left: 14px;
+  bottom: 58px;
+  z-index: 6;
+  max-width: min(390px, calc(100% - 28px));
+  padding: 13px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  background: var(--glass-strong);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-md);
+  display: none;
+  pointer-events: none;
+}
+
+.tour-hud-card.on {
+  display: block;
+}
+
+.tour-hud-pin {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--acc);
+  text-transform: uppercase;
+}
+
+.tour-hud-title {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  margin-top: 3px;
+  color: var(--ink);
+}
+
+.tour-hud-desc {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+  margin-top: 4px;
+}
+
+.tour-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surf);
+}
+
+.tour-bar.on {
+  display: flex;
+}
+
 .dock-track {
   position: relative;
   display: flex;
@@ -1808,6 +1869,247 @@ svg {
   .dock-item {
     padding: 10px 12px;
   }
+}
+
+.status-pill[data-s="prov"] {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.status-pill[data-s="prov"] .pulse-dot {
+  background: #f59e0b;
+  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.22);
+  animation: provPulse 1.6s var(--ease) infinite;
+}
+
+@keyframes provPulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25); transform: scale(1); }
+  50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0.05); transform: scale(1.18); }
+}
+
+.prov-banner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  margin-top: 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.11);
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+.prov-banner.on {
+  display: flex;
+}
+
+.prov-banner strong {
+  color: #f59e0b;
+}
+
+.pump-count-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-top: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surf-2);
+}
+
+.pump-count-num {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--hydro);
+  line-height: 1;
+}
+
+.pump-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--hydro-soft);
+  color: var(--hydro);
+  margin-left: 6px;
+}
+
+.ctrl-circuit-box {
+  margin-top: 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surf-2);
+  overflow: hidden;
+}
+
+.ctrl-circuit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ctrl-circuit-canvas {
+  width: 100%;
+  height: 215px;
+  position: relative;
+}
+
+.flow-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.flow-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surf);
+  font-size: 12.5px;
+  transition: border-color 0.25s var(--ease), background 0.25s var(--ease);
+}
+
+.flow-chip .f-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--stone);
+  flex: none;
+}
+
+.flow-chip.on {
+  border-color: var(--fc, var(--acc));
+  background: var(--surf-2);
+}
+
+.flow-chip.on .f-dot {
+  background: var(--fc, var(--acc));
+  box-shadow: 0 0 10px var(--fc, var(--acc));
+}
+
+.circuit-modal {
+  width: min(1080px, 94vw);
+  max-width: 94vw;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surf);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+  margin: auto;
+  overflow: hidden;
+}
+
+.circuit-modal::backdrop {
+  background: rgba(5, 7, 10, 0.72);
+  backdrop-filter: blur(8px);
+}
+
+.circuit-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.circuit-modal-body {
+  padding: 16px 20px 20px;
+}
+
+.circuit-modal-canvas {
+  width: 100%;
+  height: min(62vh, 520px);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--bg-elev);
+}
+
+.tour-hud-card {
+  position: absolute;
+  left: 14px;
+  bottom: 58px;
+  z-index: 6;
+  max-width: min(390px, calc(100% - 28px));
+  padding: 13px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  background: var(--glass-strong);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-md);
+  display: none;
+  pointer-events: none;
+}
+
+.tour-hud-card.on {
+  display: block;
+}
+
+.tour-hud-pin {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--acc);
+  text-transform: uppercase;
+}
+
+.tour-hud-title {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  margin-top: 3px;
+  color: var(--ink);
+}
+
+.tour-hud-desc {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+  margin-top: 4px;
+}
+
+.tour-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surf);
+}
+
+.tour-bar.on {
+  display: flex;
+}
+
+.dock-track {
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: min(84vw, 820px);
+}
+
+.dock-track::-webkit-scrollbar {
+  display: none;
 }
 
 [data-motion="off"] *,

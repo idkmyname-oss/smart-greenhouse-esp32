@@ -32,15 +32,16 @@ const motionEnabled = () => document.documentElement.dataset.motion !== 'off' &&
 const ROUTES = [
   { id: 'overview', num: '01', label: 'Ringkasan', dock: true, icon: '<path d="M4 11l8-7 8 7v9H4z"/>', scene: 'greenhouse' },
   { id: 'water', num: '02', label: 'Air & Pompa', dock: true, icon: '<path d="M12 3s6 6.8 6 11a6 6 0 1 1-12 0c0-4.2 6-11 6-11z"/>', scene: 'water' },
-  { id: 'servo', num: '03', label: 'Ventilasi', dock: false, icon: '<rect x="4" y="13" width="16" height="7" rx="2"/><path d="M12 13V5m0 0 6 4"/>', scene: 'servo' },
+  { id: 'servo', num: '03', label: 'Servo', dock: true, icon: '<rect x="4" y="13" width="16" height="7" rx="2"/><path d="M12 13V5m0 0 6 4"/>', scene: 'servo' },
   { id: 'fan', num: '04', label: 'Kipas DC', dock: true, icon: '<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5C11 5 15 3 16 5.5c.8 2-1.2 4-4 4zM14.5 12c4.5-1 6.5 3 4 4-2 .8-4-1.2-4-4zM12 14.5c1 4.5-3 6.5-4 4-.8-2 1.2-4 4-4zM9.5 12C5 13 3 9 5.5 8c2-.8 4 1.2 4 4z"/>', scene: 'fan' },
-  { id: 'lighting', num: '05', label: 'Pencahayaan', dock: false, icon: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/>', scene: 'lighting' },
-  { id: 'temperature', num: '06', label: 'Suhu & Udara', dock: false, icon: '<path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/>', scene: 'temperature' },
-  { id: 'soil', num: '07', label: 'Tanah', dock: false, icon: '<path d="M3 19h18M5 15h14M12 15V7m0 0c0-2.5 2-4 4-4 0 2.5-1.5 4-4 4zm0 2c0-2-1.5-3.2-3.5-3.2 0 2 1 3.2 3.5 3.2z"/>', scene: 'soil' },
-  { id: 'diagram', num: '08', label: 'Diagram', dock: true, icon: '<rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="9" y="15" width="6" height="5" rx="1"/><path d="M6 9v3h12V9M12 12v3"/>', scene: null },
-  { id: 'analytics', num: '09', label: 'Analitik', dock: true, icon: '<path d="M4 20V4M4 20h16M8 15l4-4 3 3 5-6"/>', scene: null },
-  { id: 'logs', num: '10', label: 'Log', dock: false, icon: '<path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/>', scene: null },
-  { id: 'settings', num: '11', label: 'Setelan', dock: true, icon: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>', scene: null },
+  { id: 'lighting', num: '05', label: 'Lampu', dock: true, icon: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/>', scene: 'lighting' },
+  { id: 'circuit', num: '06', label: 'Aliran Listrik', dock: true, icon: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>', scene: 'circuit' },
+  { id: 'analytics', num: '07', label: 'Analitik', dock: true, icon: '<path d="M4 20V4M4 20h16M8 15l4-4 3 3 5-6"/>', scene: null },
+  { id: 'settings', num: '08', label: 'Setelan', dock: true, icon: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>', scene: null },
+  { id: 'temperature', num: '09', label: 'Suhu & Udara', dock: false, icon: '<path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/>', scene: 'temperature' },
+  { id: 'soil', num: '10', label: 'Tanah', dock: false, icon: '<path d="M3 19h18M5 15h14M12 15V7m0 0c0-2.5 2-4 4-4 0 2.5-1.5 4-4 4zm0 2c0-2-1.5-3.2-3.5-3.2 0 2 1 3.2 3.5 3.2z"/>', scene: 'soil' },
+  { id: 'diagram', num: '11', label: 'Diagram', dock: false, icon: '<rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="9" y="15" width="6" height="5" rx="1"/><path d="M6 9v3h12V9M12 12v3"/>', scene: null },
+  { id: 'logs', num: '12', label: 'Log', dock: false, icon: '<path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/>', scene: null },
 ];
 
 const FMT = {
@@ -135,8 +136,23 @@ const Store = {
     const ts = this.g.timestamp?.updatedAt;
     return typeof ts === 'number' ? Date.now() / 1000 - ts : null;
   },
+  status() {
+    const age = this.age();
+    if (age === null || age >= 25) return 'offline';
+    const conn = this.g.connection || {};
+    if (conn.esp32Status === 'provisioning' || conn.wifiDefault === true) return 'provisioning';
+    if (conn.esp32Status === 'online') return 'online';
+    return 'offline';
+  },
   online() {
-    return this.g.connection?.esp32Status === 'online' && this.age() !== null && this.age() < 25;
+    return this.status() === 'online';
+  },
+  provisioning() {
+    return this.status() === 'provisioning';
+  },
+  pumpCount() {
+    const c = this.g.actuators?.pumpCount;
+    return typeof c === 'number' && Number.isFinite(c) ? c : 0;
   },
   setPending(key, value) {
     if (this.pending[key]?.timer) clearTimeout(this.pending[key].timer);
@@ -170,6 +186,8 @@ const Store = {
 const Link = {
   es: null,
   timer: null,
+  watchdog: null,
+  lastEventAt: 0,
   tries: 0,
   base() {
     return (Store.cfg.url || '').replace(/\/+$/, '');
@@ -184,6 +202,27 @@ const Link = {
     Store.link = s;
     Store.emit();
   },
+  async snapshot() {
+    if (!this.check(Store.cfg.url)) return;
+    try {
+      const ctl = new AbortController();
+      const to = setTimeout(() => ctl.abort(), 5000);
+      const r = await fetch(`${this.base()}/greenhouse.json${this.query()}`, { cache: 'no-store', signal: ctl.signal });
+      clearTimeout(to);
+      if (r.ok) {
+        const data = await r.json();
+        this.lastEventAt = Date.now();
+        this.apply({ path: '/', data }, false);
+      }
+    } catch {}
+  },
+  recover() {
+    if (!this.check(Store.cfg.url) || Store.cfg.disconnected) return;
+    this.snapshot();
+    if (!this.es || this.es.readyState !== 1 || Date.now() - this.lastEventAt > 20000) {
+      this.start();
+    }
+  },
   start() {
     this.stop();
     if (!this.check(Store.cfg.url)) {
@@ -191,32 +230,55 @@ const Link = {
       return;
     }
     this.set('wait');
+    this.lastEventAt = Date.now();
     const es = new EventSource(`${this.base()}/greenhouse.json${this.query()}`);
     this.es = es;
     es.onopen = () => {
       this.tries = 0;
+      this.lastEventAt = Date.now();
       this.set('open');
-      Store.note('info', 'Terhubung ke Firebase Realtime Database');
+      Store.note('info', 'Database terhubung');
     };
-    es.addEventListener('put', (e) => this.apply(JSON.parse(e.data), false));
-    es.addEventListener('patch', (e) => this.apply(JSON.parse(e.data), true));
+    es.addEventListener('put', (e) => {
+      this.lastEventAt = Date.now();
+      this.apply(JSON.parse(e.data), false);
+    });
+    es.addEventListener('patch', (e) => {
+      this.lastEventAt = Date.now();
+      this.apply(JSON.parse(e.data), true);
+    });
+    es.addEventListener('keep-alive', () => {
+      this.lastEventAt = Date.now();
+    });
     es.addEventListener('auth_revoked', () => {
       this.stop();
       this.set('denied');
-      Store.note('warn', 'Akses database ditolak oleh Security Rules');
+      Store.note('warn', 'Akses database ditolak');
     });
     es.onerror = () => {
       if (this.es !== es) return;
       es.close();
       this.es = null;
-      if (Store.link === 'open') Store.note('warn', 'Koneksi database terputus, mencoba sambung ulang');
+      if (Store.link === 'open') Store.note('warn', 'Koneksi terputus, menyambung ulang');
       this.set('error');
-      this.tries += 1;
-      this.timer = setTimeout(() => this.start(), Math.min(30000, 1500 * 2 ** this.tries));
+      this.tries = Math.min(this.tries + 1, 4);
+      this.timer = setTimeout(() => {
+        this.snapshot();
+        this.start();
+      }, Math.min(6000, 1000 * this.tries));
     };
+    this.watchdog = setInterval(() => {
+      if (document.hidden || !navigator.onLine) return;
+      if (!this.es || this.es.readyState === 2 || Date.now() - this.lastEventAt > 36000) {
+        this.snapshot();
+        this.start();
+      }
+    }, 12000);
   },
   stop() {
     clearTimeout(this.timer);
+    clearInterval(this.watchdog);
+    this.watchdog = null;
     if (this.es) {
       this.es.close();
       this.es = null;
@@ -400,9 +462,22 @@ function swHtml(k, label) {
 }
 
 function componentPageHtml(cfg) {
+  const pumpCountCard = cfg.id === 'water'
+    ? `<div class="pump-count-card">
+        <div>
+          <span class="eyebrow">HITUNGAN POMPA</span>
+          <div style="margin-top:4px;display:flex;align-items:baseline;gap:8px">
+            <span class="pump-count-num" data-pump-count>0</span>
+            <span style="font-size:13px;color:var(--mut)">kali menyala</span>
+          </div>
+        </div>
+        <button class="btn-ghost" type="button" id="resetPumpCountBtn" style="padding:7px 13px;font-size:12px">Reset</button>
+      </div>`
+    : '';
+
   const controlSection = cfg.actKey
     ? `<div class="panel">
-        <span class="eyebrow">KENDALI & STATUS TERKONFIRMASI</span>
+        <span class="eyebrow">KONTROL PERANGKAT</span>
         <div class="actuator-list">
           <div class="actuator-row">
             <div class="act-meta"><strong>${cfg.actLabel}</strong><small>${cfg.pin}</small></div>
@@ -413,17 +488,18 @@ function componentPageHtml(cfg) {
             ${swHtml(cfg.actKey, cfg.actLabel)}
           </div>
         </div>
+        ${pumpCountCard}
         <div class="kv-list" style="margin-top:8px">
-          <div class="kv-row"><span class="kv-k">Mode Operasi Aktif</span><span class="kv-v" data-mode-lbl>—</span></div>
+          <div class="kv-row"><span class="kv-k">Mode Aktif</span><span class="kv-v" data-mode-lbl>—</span></div>
           <div class="kv-row"><span class="kv-k">Batas Otomatis</span><span class="kv-v">${cfg.rule}</span></div>
         </div>
       </div>`
     : `<div class="panel">
-        <span class="eyebrow">PARAMETER OTOMATISASI</span>
+        <span class="eyebrow">PARAMETER</span>
         <div class="kv-list" style="margin-top:10px">
-          <div class="kv-row"><span class="kv-k">Mode Operasi Aktif</span><span class="kv-v" data-mode-lbl>—</span></div>
+          <div class="kv-row"><span class="kv-k">Mode Aktif</span><span class="kv-v" data-mode-lbl>—</span></div>
           <div class="kv-row"><span class="kv-k">Ambang Otomatis</span><span class="kv-v">${cfg.rule}</span></div>
-          <div class="kv-row"><span class="kv-k">Pinout Perangkat</span><span class="kv-v">${cfg.pin}</span></div>
+          <div class="kv-row"><span class="kv-k">Pinout</span><span class="kv-v">${cfg.pin}</span></div>
         </div>
       </div>`;
 
@@ -463,9 +539,6 @@ function componentPageHtml(cfg) {
           <span class="hud-chip" data-3d-badge="${cfg.id}">Menunggu data</span>
         </div>
         <div class="viewport-canvas-wrap" data-scene-mount="${cfg.scene}"></div>
-        <div class="viewport-hud-bottom">
-          <span class="hud-chip">Seret untuk memutar · Scroll untuk zoom</span>
-        </div>
       </div>
 
       <div class="form-grid">
@@ -521,6 +594,9 @@ const App = {
   servoTestOpen: false,
   servoSendTimer: null,
   servoSweepTimer: null,
+  circuitTour: { active: false, target: 'all' },
+  freePreview: { lamp: false, servo: false, fan: false, pump: false, sensor: true },
+  tourStepInfo: null,
 
   updateServoSliderUi(deg) {
     const val = Math.max(0, Math.min(180, Math.round(Number(deg) || 0)));
@@ -631,9 +707,9 @@ const App = {
       <section class="view-page" id="v-overview">
         <div class="hero-editorial">
           <div>
-            <span class="eyebrow">SMART GREENHOUSE AUTONOMOUS OS · ESP32-C3</span>
-            <h1 class="display-title" id="heroHeadline" data-reveal>Menunggu Telemetri</h1>
-            <p class="lead-copy" id="heroSubline">Hubungkan website ke Firebase Realtime Database yang digunakan ESP32-C3 untuk memantau dan mengendalikan greenhouse secara real-time.</p>
+            <span class="eyebrow">SMART GREENHOUSE · ESP32-C3</span>
+            <h1 class="display-title" id="heroHeadline" data-reveal>Menunggu Perangkat</h1>
+            <p class="lead-copy" id="heroSubline">Pantau sensor dan kontrol aktuator secara langsung.</p>
             <div class="hero-meta-row">
               <div class="hero-status-strip">
                 <span class="badge acc" id="badgeMode">MODE: AUTO</span>
@@ -648,47 +724,51 @@ const App = {
           </div>
         </div>
 
+        <div class="prov-banner" id="provBanner">
+          <div><strong>Mode Setup Wi-Fi (Kuning)</strong> — ESP32 terhubung ke Wi-Fi bawaan server. Ganti ke Wi-Fi Anda untuk mengaktifkan data & kontrol.</div>
+          <button class="btn-solid" type="button" data-go="settings">Ganti Wi-Fi</button>
+        </div>
+
         <div class="alert-banner" id="alertWater">
-          <span>PERINGATAN: Ketinggian air tangki di bawah 20%. Segera isi ulang wadah penampung.</span>
-          <button class="btn-ghost" type="button" data-go="water">Buka Tangki 3D</button>
+          <span>PERINGATAN: Air tangki di bawah 20%. Segera isi ulang.</span>
+          <button class="btn-ghost" type="button" data-go="water">Cek Tangki</button>
         </div>
 
         <div class="empty-panel" id="emptyBox">
           <div>
-            <h3>Belum ada data aktual dari perangkat</h3>
-            <p>Konfigurasikan alamat Firebase Realtime Database di halaman Setelan agar seluruh model 3D, grafik, dan kontrol tersinkronisasi langsung dengan ESP32-C3.</p>
+            <h3>Perangkat belum terhubung</h3>
+            <p>Colokkan ESP32-C3 atau cek pengaturan Wi-Fi di halaman Setelan.</p>
           </div>
-          <button class="btn-solid" type="button" data-go="settings">Atur Koneksi Firebase</button>
+          <button class="btn-solid" type="button" data-go="settings">Buka Setelan</button>
         </div>
 
         <div class="sec-block">
           <div class="sec-head">
-            <div><span class="eyebrow">VISUALISASI 3D INTERAKTIF</span><h2 class="section-title">Digital Twin Greenhouse</h2></div>
-            <span class="badge">WebGL · Status Terkonfirmasi</span>
+            <div><span class="eyebrow">VISUAL 3D</span><h2 class="section-title">Greenhouse 3D</h2></div>
+            <button class="btn-ghost" type="button" data-go="circuit">Buka Rangkaian Listrik 3D</button>
           </div>
           <div class="viewport-frame">
             <div class="viewport-hud-top">
-              <span class="hud-chip" id="sceneHudState">MODEL 3D · STANDBY</span>
-              <span class="hud-chip" id="sceneHudAct">POMPA 0 · KIPAS 0 · LAMPU 0 · VENT 0°</span>
+              <span class="hud-chip" id="sceneHudState">3D · STANDBY</span>
+              <span class="hud-chip" id="sceneHudAct">POMPA 0 · KIPAS 0 · LAMPU 0 · SERVO 0°</span>
             </div>
             <div class="viewport-canvas-wrap" data-scene-mount="greenhouse"></div>
             <div class="viewport-hud-bottom">
               <div class="cam-bar" id="ghCamBar">
-                <button class="cam-btn on" type="button" data-cam="all">Keseluruhan</button>
-                <button class="cam-btn" type="button" data-cam="vent">Ventilasi</button>
-                <button class="cam-btn" type="button" data-cam="water">Tangki & Pompa</button>
-                <button class="cam-btn" type="button" data-cam="lamp">Pencahayaan</button>
-                <button class="cam-btn" type="button" data-cam="soil">Media Tanam</button>
+                <button class="cam-btn on" type="button" data-cam="all">Semua</button>
+                <button class="cam-btn" type="button" data-cam="vent">Servo</button>
+                <button class="cam-btn" type="button" data-cam="water">Tangki</button>
+                <button class="cam-btn" type="button" data-cam="lamp">Lampu</button>
+                <button class="cam-btn" type="button" data-cam="soil">Tanah</button>
               </div>
-              <span class="hud-chip">Seret 360° · Scroll Zoom</span>
             </div>
           </div>
         </div>
 
         <div class="sec-block">
           <div class="sec-head">
-            <div><span class="eyebrow">PEMANTAUAN LINGKUNGAN</span><h2 class="section-title">Telemetri Sensor Real-Time</h2></div>
-            <button class="btn-ghost" type="button" data-go="analytics">Buka Analitik</button>
+            <div><span class="eyebrow">SENSOR LIVE</span><h2 class="section-title">Data Lingkungan</h2></div>
+            <button class="btn-ghost" type="button" data-go="analytics">Analitik</button>
           </div>
           <div class="telemetry-strip">
             ${SENSORS_LIST.map(
@@ -705,15 +785,14 @@ const App = {
         <div class="sec-block bento-asym">
           <div class="panel">
             <div class="sec-head" style="margin-bottom:10px">
-              <div><span class="eyebrow">KENDALI AKTUATOR</span><h2 class="section-title">Mode & Perangkat</h2></div>
+              <div><span class="eyebrow">KONTROL</span><h2 class="section-title">Mode & Perangkat</h2></div>
               ${segHtml('modeSeg', [['AUTO', 'AUTO'], ['MANUAL', 'MANUAL']])}
             </div>
-            <p class="lead-copy" style="margin-top:4px;font-size:13px">Perintah dikirim ke <code>/greenhouse/commands</code> dan status visual baru berubah penuh setelah dikonfirmasi oleh ESP32-C3 melalui <code>/greenhouse/actuators</code>.</p>
             <div class="actuator-list">
               ${DEVICES_LIST.map(
                 (d) => `<div class="actuator-row">
                   <button class="act-meta" type="button" data-go="${d.page}" style="text-align:left">
-                    <strong>${d.name}</strong>
+                    <strong>${d.name}${d.key === 'pump' ? '<span class="pump-pill" data-pump-pill>0×</span>' : ''}</strong>
                     <small>${d.pin}</small>
                   </button>
                   <div class="act-state-col">
@@ -724,22 +803,35 @@ const App = {
                 </div>`
               ).join('')}
             </div>
+
+            <div class="ctrl-circuit-box">
+              <div class="ctrl-circuit-head">
+                <div>
+                  <span class="eyebrow">PREVIEW ALIRAN LISTRIK 3D</span>
+                </div>
+                <div class="btn-row" style="gap:6px">
+                  <button class="btn-ghost" type="button" id="openCircuitModalBtn" style="padding:5px 11px;font-size:11.5px">Perbesar 3D</button>
+                  <button class="btn-ghost" type="button" data-go="circuit" style="padding:5px 11px;font-size:11.5px">Detail</button>
+                </div>
+              </div>
+              <div class="ctrl-circuit-canvas" id="ctrlCircuitMount"></div>
+            </div>
           </div>
 
           <div class="form-grid">
             <div class="panel panel-subtle">
-              <span class="eyebrow">KESEHATAN SISTEM</span>
+              <span class="eyebrow">STATUS SISTEM</span>
               <div class="kv-list" style="margin-top:12px">
-                <div class="kv-row"><span class="kv-k">Status Database</span><span class="kv-v" id="hDb">—</span></div>
-                <div class="kv-row"><span class="kv-k">Heartbeat ESP32-C3</span><span class="kv-v" id="hDev">—</span></div>
-                <div class="kv-row"><span class="kv-k">Pembaruan Terakhir</span><span class="kv-v" id="hLast">—</span></div>
-                <div class="kv-row"><span class="kv-k">Durasi Online</span><span class="kv-v" id="hUp">—</span></div>
-                <div class="kv-row"><span class="kv-k">Sampel Tersimpan</span><span class="kv-v" id="hSamples">0</span></div>
+                <div class="kv-row"><span class="kv-k">Server</span><span class="kv-v" id="hDb">—</span></div>
+                <div class="kv-row"><span class="kv-k">ESP32-C3</span><span class="kv-v" id="hDev">—</span></div>
+                <div class="kv-row"><span class="kv-k">Update</span><span class="kv-v" id="hLast">—</span></div>
+                <div class="kv-row"><span class="kv-k">Online</span><span class="kv-v" id="hUp">—</span></div>
+                <div class="kv-row"><span class="kv-k">Sampel</span><span class="kv-v" id="hSamples">0</span></div>
               </div>
             </div>
             <div class="panel">
               <div class="sec-head" style="margin-bottom:8px">
-                <div><span class="eyebrow">LINIMASA LANGSUNG</span><h3 style="margin-top:4px">Aktivitas Terbaru</h3></div>
+                <div><span class="eyebrow">AKTIVITAS</span><h3 style="margin-top:4px">Riwayat Terbaru</h3></div>
                 <button class="btn-ghost" type="button" data-go="logs">Semua</button>
               </div>
               <ul class="timeline-list" id="overviewLog"></ul>
@@ -750,113 +842,187 @@ const App = {
 
       ${componentPageHtml({
         id: 'water',
-        eyebrow: 'SISTEM HIDROLOGI & PENYIRAMAN',
+        eyebrow: 'HIDROLOGI & POMPA',
         title: 'Air & Pompa',
-        lead: 'Visualisasi 3D tangki air transparan berbasis sensor ultrasonik HC-SR04 dan pompa irigasi DC dengan aliran air proporsional.',
-        pin: 'Relay GPIO6 · HC-SR04 GPIO4/5 · Soil GPIO0',
+        lead: 'Tangki air HC-SR04 dan pompa irigasi DC.',
+        pin: 'GPIO6 · HC-SR04 GPIO4/5 · Soil GPIO0',
         diagNode: 'pump',
         scene: 'water',
-        hudTag: 'HYDRO TANK + PUMP',
+        hudTag: 'TANGKI & POMPA',
         actKey: 'pump',
         actLabel: 'Pompa Air DC',
-        rule: 'ON < 35% tanah · OFF ≥ 55%',
+        rule: 'ON < 35% · OFF ≥ 55%',
         sensors: ['waterLevel', 'soilMoisture'],
         chartKey: 'waterLevel',
-        chartTitle: 'Riwayat Ketinggian Air (%)',
-        tech: 'HC-SR04 mengukur jarak permukaan air (kosong 15 cm, penuh 3 cm) dengan pembagi tegangan Echo 5 V ke 3,3 V (1k/2k). Pompa DC disaklar relay aktif LOW di GPIO6 berdasarkan kelembapan tanah dan otomatis mati jika sensor tanah tidak valid.',
+        chartTitle: 'Riwayat Tinggi Air (%)',
+        tech: 'HC-SR04 mengukur level tangki (kosong 15 cm, penuh 3 cm). Pompa DC aktif via relay GPIO6 (Aktif LOW) dengan proteksi sensor tanah.',
         logFilter: 'Pompa|Air|air',
       })}
 
       ${componentPageHtml({
         id: 'servo',
-        eyebrow: 'MEKANIKA VENTILASI ATAP',
-        title: 'Servo & Ventilasi',
-        lead: 'Model 3D aktuator mikro-servo SG90 lengkap dengan gear, horn, pushrod linkage, dan panel ventilasi greenhouse yang bergerak mekanis 0° hingga 90°.',
-        pin: 'PWM GPIO20 · LEDC 50 Hz · 5 V Terpisah',
+        eyebrow: 'VENTILASI ATAP',
+        title: 'Servo SG90',
+        lead: 'Kontrol bukaan atap otomatis dan uji sudut 0°–180°.',
+        pin: 'PWM GPIO20 · 50 Hz',
         diagNode: 'srv',
         scene: 'servo',
-        hudTag: 'SG90 VENT MECHANISM',
+        hudTag: 'SERVO SG90',
         actKey: 'servo',
-        actLabel: 'Bukaan Ventilasi Servo',
+        actLabel: 'Bukaan Ventilasi',
         rule: 'Buka 90° > 30°C · Tutup 0° < 27°C',
         sensors: ['temperature'],
         chartKey: null,
-        tech: 'Firmware menggerakkan Servo SG90 memakai PWM Hardware LEDC 50 Hz (500–2400 µs) pada GPIO20 (bebas konflik UART0 TX). Mendukung posisi otomatis 0°/90° dan panel kalibrasi uji sudut 0°–180°. Suplai 5 V terpisah dari ESP32-C3 dengan GND bersama.',
+        tech: 'PWM Hardware LEDC 50 Hz (500–2400 µs) pada GPIO20. Gunakan tombol Test Servo di pojok kanan bawah untuk uji sudut 0°–180°.',
         logFilter: 'Ventilasi|Servo',
       })}
 
       ${componentPageHtml({
         id: 'fan',
-        eyebrow: 'SIRKULASI & PENDINGINAN UDARA',
+        eyebrow: 'SIRKULASI UDARA',
         title: 'Kipas DC',
-        lead: 'Visualisasi 3D kipas sirkulasi dengan akselerasi spin-up dan deselerasi coasting natural serta partikel aliran udara mengikuti status aktual relay.',
+        lead: 'Kipas pendingin otomatis berbasis suhu DHT22.',
         pin: 'Relay GPIO7 · Aktif LOW',
         diagNode: 'fan',
         scene: 'fan',
-        hudTag: 'EXHAUST FAN 3D',
+        hudTag: 'KIPAS DC',
         actKey: 'fan',
         actLabel: 'Kipas Sirkulasi DC',
         rule: 'ON > 30°C · OFF < 27°C',
         sensors: ['temperature', 'humidity'],
         chartKey: 'temperature',
-        chartTitle: 'Riwayat Suhu Pemicu Kipas (°C)',
-        tech: 'Kipas DC dikendalikan melalui kontak relay pada GPIO7 (aktif LOW). Sistem menggunakan hysteresis 30°C/27°C untuk mencegah switching berulang. Perangkat mendukung saklar ON/OFF tanpa kontrol RPM PWM.',
+        chartTitle: 'Riwayat Suhu (°C)',
+        tech: 'Kipas DC dikendalikan relay GPIO7 (Aktif LOW) dengan hysteresis 30°C / 27°C.',
         logFilter: 'Kipas',
       })}
 
       ${componentPageHtml({
         id: 'lighting',
-        eyebrow: 'PENCAHAYAAN BUATAN GREENHOUSE',
+        eyebrow: 'PENCAHAYAAN',
         title: 'Lampu AC 220 V',
-        lead: 'Simulasi pencahayaan 3D dengan emissive bulb, spotlight, dan bayangan lembut yang mengubah atmosfer lingkungan saat relay lampu aktif.',
-        pin: 'Relay GPIO10 · Jalur AC 220 V Terpisah',
+        lead: 'Lampu tumbuh otomatis berbasis sensor cahaya LDR.',
+        pin: 'Relay GPIO10 · AC Terpisah',
         diagNode: 'lamp',
         scene: 'lighting',
-        hudTag: 'GROW LAMP ILLUMINATION',
+        hudTag: 'LAMPU AC 220V',
         actKey: 'lamp',
         actLabel: 'Lampu AC 220 V',
-        rule: 'ON < 30% cahaya · OFF > 45%',
+        rule: 'ON < 30% · OFF > 45%',
         sensors: ['light'],
         chartKey: 'light',
-        chartTitle: 'Riwayat Intensitas Cahaya (%)',
-        tech: 'Lampu AC 220 V menggunakan sumber listrik AC yang terpisah total dari sistem baterai DC 18650. Modul relay di GPIO10 hanya menyaklarkan jalur AC. Sensor LDR pada GPIO1 (ADC) menentukan ambang gelap (< 30%) dan terang (> 45%).',
+        chartTitle: 'Riwayat Cahaya (%)',
+        tech: 'Lampu AC 220 V terisolasi penuh melalui relay CH3 (GPIO10) berdasarkan pembacaan LDR di GPIO1.',
         logFilter: 'Lampu',
       })}
 
+      <section class="view-page" id="v-circuit">
+        <div class="hero-editorial">
+          <div>
+            <span class="eyebrow">VISUALISASI RANGKAIAN GREENHOUSE</span>
+            <h1 class="display-title" data-reveal>Visual Aliran Listrik</h1>
+            <p class="lead-copy">Tampilan transparan greenhouse dengan kotak panel PCB dan jalur kabel ke lampu, servo, kipas, serta pompa.</p>
+          </div>
+          <div class="hero-status-strip">
+            <span class="badge acc" id="circuitModeBadge">KAMERA BEBAS</span>
+            <div style="display:flex;align-items:center;gap:10px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--surf)">
+              <span style="font-size:12.5px;font-weight:500">Animasi Panduan</span>
+              ${swHtml('circuitTour', 'Aktifkan animasi panduan aliran listrik')}
+            </div>
+          </div>
+        </div>
+
+        <div class="sec-block">
+          <div class="viewport-frame">
+            <div class="viewport-hud-top">
+              <span class="hud-chip" id="circuitHudState">VISUAL ALIRAN LISTRIK · BEBAS</span>
+              <span class="hud-chip">KOTAK PCB → KABEL RANGKA → AKTUATOR</span>
+            </div>
+            <div class="viewport-canvas-wrap" data-scene-mount="circuit"></div>
+            <div class="tour-hud-card" id="tourHudCard">
+              <div class="tour-hud-pin" id="tourHudPin">KOTAK KONTROL</div>
+              <div class="tour-hud-title" id="tourHudTitle">Memulai Aliran dari Kotak PCB</div>
+              <div class="tour-hud-desc" id="tourHudDesc">Mengikuti jalur kabel dari ESP32-C3 menuju aktuator.</div>
+            </div>
+            <div class="viewport-hud-bottom">
+              <div class="cam-bar" id="circuitCamBar">
+                <button class="cam-btn on" type="button" data-ccam="all">Semua</button>
+                <button class="cam-btn" type="button" data-ccam="box">Kotak PCB</button>
+                <button class="cam-btn" type="button" data-ccam="lamp">Lampu</button>
+                <button class="cam-btn" type="button" data-ccam="servo">Servo</button>
+                <button class="cam-btn" type="button" data-ccam="fan">Kipas</button>
+                <button class="cam-btn" type="button" data-ccam="pump">Pompa & Tanah</button>
+                <button class="cam-btn" type="button" data-ccam="sensor">Sensor</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="tour-bar" id="circuitTourBar">
+            <div>
+              <span class="eyebrow">PILIH JALUR ANIMASI</span>
+              <div style="font-size:12.5px;color:var(--mut);margin-top:2px">Setiap jalur selalu mulai dari Kotak PCB lalu masuk mengikuti kabel ke perangkat.</div>
+            </div>
+            <div class="btn-row" id="tourTargetBtns">
+              <button class="chip on" type="button" data-tour-t="all">Semua Jalur</button>
+              <button class="chip" type="button" data-tour-t="lamp">Lampu AC</button>
+              <button class="chip" type="button" data-tour-t="servo">Servo Atap</button>
+              <button class="chip" type="button" data-tour-t="fan">Kipas DC</button>
+              <button class="chip" type="button" data-tour-t="pump">Pompa & Tanah</button>
+              <button class="chip" type="button" data-tour-t="sensor">Sensor</button>
+            </div>
+          </div>
+
+          <div class="panel panel-subtle" id="freeCtrlPanel" style="margin-top:14px">
+            <div class="sec-head" style="margin-bottom:8px">
+              <div>
+                <span class="eyebrow">KONTROL PREVIEW ALIRAN (KAMERA BEBAS)</span>
+                <div style="font-size:12.5px;color:var(--mut);margin-top:2px">Klik komponen di bawah untuk menyalakan/mematikan aliran listrik & animasi 3D secara langsung.</div>
+              </div>
+            </div>
+            <div class="flow-grid" id="circuitFlowGrid">
+              <button type="button" class="flow-chip" data-flow="lamp" data-free-ch="lamp" style="--fc:#fbbf24"><span>Lampu AC 220V (GPIO10)</span><span class="f-dot"></span></button>
+              <button type="button" class="flow-chip" data-flow="servo" data-free-ch="servo" style="--fc:#a78bfa"><span>Servo Atap (GPIO20)</span><span class="f-dot"></span></button>
+              <button type="button" class="flow-chip" data-flow="fan" data-free-ch="fan" style="--fc:#34d399"><span>Kipas DC (GPIO7)</span><span class="f-dot"></span></button>
+              <button type="button" class="flow-chip" data-flow="pump" data-free-ch="pump" style="--fc:#38bdf8"><span>Pompa & Tanah (GPIO6)</span><span class="f-dot"></span></button>
+              <button type="button" class="flow-chip on" data-flow="sensor" data-free-ch="sensor" style="--fc:#e5ab4c"><span>Sensor DHT/LDR/Air</span><span class="f-dot"></span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       ${componentPageHtml({
         id: 'temperature',
-        eyebrow: 'TERMOMETRI & PSIKROMETRI',
+        eyebrow: 'SUHU & KELEMBAPAN',
         title: 'Suhu & Udara',
-        lead: 'Visualisasi termometer 3D dengan kolom merkuri dinamis dan partikel termal yang bereaksi langsung terhadap data sensor DHT22.',
-        pin: 'DHT22 · GPIO3 · 1-Wire Digital',
+        lead: 'Pembacaan suhu dan kelembapan udara DHT22.',
+        pin: 'DHT22 · GPIO3',
         diagNode: 'dht',
         scene: 'temperature',
-        hudTag: 'THERMAL ATMOSPHERE',
+        hudTag: 'SENSOR DHT22',
         actKey: null,
-        rule: 'Kipas & Ventilasi > 30°C / < 27°C',
+        rule: 'Kipas & Servo > 30°C / < 27°C',
         sensors: ['temperature', 'humidity'],
         chartKey: 'temperature',
-        chartTitle: 'Kurva Suhu Udara (°C)',
-        tech: 'Sensor DHT22 terhubung ke GPIO3 (3,3 V) membaca suhu (-40 hingga 80°C) dan kelembapan relatif (0–100% RH). Nilai -99 menandakan sensor tidak terbaca dan secara otomatis menonaktifkan kipas serta menutup ventilasi demi keamanan.',
+        chartTitle: 'Riwayat Suhu (°C)',
+        tech: 'DHT22 di GPIO3 membaca suhu dan kelembapan. Jika sensor error (-99), kipas dan servo otomatis nonaktif.',
         logFilter: 'Kipas|Ventilasi|ESP32',
       })}
 
       ${componentPageHtml({
         id: 'soil',
-        eyebrow: 'SUBSTRAT & KELEMBAPAN MEDIA TANAM',
+        eyebrow: 'MEDIA TANAM',
         title: 'Kelembapan Tanah',
-        lead: 'Potongan melintang 3D lapisan tanah, probe kapasitif, dan tanaman yang mengubah tekstur kering-basah serta animasi tetesan air saat penyiraman aktif.',
-        pin: 'Capacitive Soil · GPIO0 (ADC 12-bit)',
+        lead: 'Sensor tanah kapasitif untuk pemicu penyiraman.',
+        pin: 'Soil Capacitive · GPIO0',
         diagNode: 'soil',
         scene: 'soil',
-        hudTag: 'SOIL STRATA + PROBE',
+        hudTag: 'SENSOR TANAH',
         actKey: 'pump',
         actLabel: 'Pompa Penyiraman',
         rule: 'ON < 35% · OFF ≥ 55%',
         sensors: ['soilMoisture', 'waterLevel'],
         chartKey: 'soilMoisture',
-        chartTitle: 'Riwayat Kelembapan Tanah (%)',
-        tech: 'Sensor kelembapan tanah kapasitif di GPIO0 membaca 5 sampel ADC stabil (12-bit). Jika selisih ADC tidak stabil (> 800), pembacaan dianggap tidak valid (-1) dan pompa dipaksa mati sebagai proteksi failsafe.',
+        chartTitle: 'Riwayat Tanah (%)',
+        tech: 'Membaca 5 sampel ADC 12-bit di GPIO0. Pembacaan tidak stabil otomatis mematikan pompa.',
         logFilter: 'Pompa',
       })}
 
@@ -1054,12 +1220,12 @@ const App = {
         <div class="sec-block panel">
           <div class="sec-head" style="margin-bottom:6px">
             <div>
-              <span class="eyebrow">JARINGAN PERANGKAT TANPA FLASH ULANG</span>
-              <h2 class="section-title">Pengaturan Wi-Fi ESP32-C3</h2>
+              <span class="eyebrow">WI-FI ESP32-C3</span>
+              <h2 class="section-title">Pengaturan Jaringan</h2>
             </div>
             <span class="badge hydro" id="wifiModeBadge">SUMBER: —</span>
           </div>
-          <p class="lead-copy" style="margin-top:6px;font-size:13.5px">Awalnya ESP32-C3 memakai Wi-Fi default yang ditulis di file <code>.ino</code>. Anda dapat mengganti SSID/Password dari sini; jika gagal terhubung, ESP32-C3 otomatis kembali ke Wi-Fi sebelumnya dan password langsung dihapus dari database setelah dibaca perangkat.</p>
+          <p class="lead-copy" style="margin-top:6px;font-size:13.5px">Saat pertama dicolok dengan Wi-Fi bawaan server, status tampil <strong>kuning (Setup Wi-Fi)</strong> dan hanya membuka pengaturan jaringan. Setelah diganti ke Wi-Fi Anda, status berubah <strong>hijau (Online)</strong> dan seluruh data serta kontrol aktif.</p>
           <div class="kv-list" style="margin-top:12px">
             <div class="kv-row"><span class="kv-k">SSID Aktif di ESP32-C3</span><span class="kv-v" id="wifiCurSsid">—</span></div>
             <div class="kv-row"><span class="kv-k">Status Wi-Fi Perangkat</span><span class="kv-v" id="wifiCurMsg">Menunggu laporan ESP32-C3</span></div>
@@ -1144,6 +1310,28 @@ const App = {
           <span>Test Servo</span>
         </button>
       </aside>
+      <dialog class="circuit-modal" id="circuitModal">
+        <div class="circuit-modal-head">
+          <div>
+            <span class="eyebrow">PREVIEW RANGKAIAN LISTRIK 3D</span>
+            <h3 style="margin-top:2px">Aliran Arus Real-Time</h3>
+          </div>
+          <button class="icon-btn" type="button" id="closeCircuitModalBtn" aria-label="Tutup preview 3D">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <div class="circuit-modal-body">
+          <div class="circuit-modal-canvas" id="modalCircuitMount"></div>
+          <div class="cam-bar" id="modalCamBar" style="margin-top:12px">
+            <button class="cam-btn on" type="button" data-mcam="all">Semua</button>
+            <button class="cam-btn" type="button" data-mcam="box">Kotak PCB</button>
+            <button class="cam-btn" type="button" data-mcam="lamp">Lampu</button>
+            <button class="cam-btn" type="button" data-mcam="servo">Servo</button>
+            <button class="cam-btn" type="button" data-mcam="fan">Kipas</button>
+            <button class="cam-btn" type="button" data-mcam="pump">Pompa</button>
+          </div>
+        </div>
+      </dialog>
     `;
   },
 
@@ -1260,6 +1448,13 @@ const App = {
       SceneManager.unmount();
     }
 
+    if (route.id === 'overview') {
+      const ctrlMount = $('#ctrlCircuitMount');
+      if (ctrlMount) SceneManager.mountAux('ctrl', ctrlMount, 'circuit');
+    } else {
+      SceneManager.unmountAux('ctrl');
+    }
+
     if (route.id === 'diagram' && this.diagram) this.diagram.fit();
     if (route.id === 'analytics') this.drawAnalytics(true);
     const stDock = $('#servoTestDock');
@@ -1353,17 +1548,20 @@ const App = {
   },
 
   update() {
-    const s = Store.sensors();
-    const a = Store.confirmedAct();
-    const has = Object.keys(s).length > 0;
-    const online = Store.online();
+    const status = Store.status();
+    const online = status === 'online';
+    const prov = status === 'provisioning';
+    const s = online ? Store.sensors() : {};
+    const a = online ? Store.confirmedAct() : {};
+    const has = online && Object.keys(s).length > 0;
     const manual = Store.mode() === 'MANUAL';
 
     const th = Store.thresholds();
-    $('#emptyBox').style.display = has ? 'none' : '';
-    $('#alertWater').classList.toggle('on', validNum(s.waterLevel, -1) && s.waterLevel < th.waterLow);
+    $('#provBanner').classList.toggle('on', prov);
+    $('#emptyBox').style.display = online || prov ? 'none' : '';
+    $('#alertWater').classList.toggle('on', online && validNum(s.waterLevel, -1) && s.waterLevel < th.waterLow);
     const alertSpan = $('#alertWater span');
-    if (alertSpan) alertSpan.textContent = `PERINGATAN: Ketinggian air tangki di bawah ${th.waterLow}%. Segera isi ulang wadah penampung.`;
+    if (alertSpan) alertSpan.textContent = `PERINGATAN: Air tangki di bawah ${th.waterLow}%. Segera isi ulang.`;
     if (!this.threshDirty) this.fillThresholdForm(th);
 
     const bigEl = $('#bigTemp');
@@ -1387,22 +1585,28 @@ const App = {
     }
 
     const headEl = $('#heroHeadline');
-    const newHead = !has ? 'Menunggu Telemetri' : online ? (manual ? 'Kendali Manual Aktif' : 'Operasi Otomatis Optimal') : 'Perangkat Offline';
+    const newHead = prov ? 'Setup Wi-Fi Perangkat' : !online ? 'Perangkat Offline' : manual ? 'Mode Manual Aktif' : 'Sistem Otomatis Aktif';
     if (headEl.textContent.replace(/\s+/g, ' ').trim() !== newHead) {
       headEl.textContent = newHead;
       delete headEl.dataset.splitDone;
     }
 
-    $('#heroSubline').textContent = has
-      ? `Mode ${Store.mode()} aktif. ${online ? 'ESP32-C3 mengirim telemetri secara real-time.' : 'Data terakhir mungkin sudah usang; memeriksa heartbeat ESP32-C3.'}`
-      : 'Hubungkan website ke Firebase Realtime Database yang digunakan ESP32-C3 untuk memantau dan mengendalikan greenhouse secara real-time.';
+    $('#heroSubline').textContent = prov
+      ? 'ESP32-C3 aktif di Wi-Fi bawaan. Ganti ke Wi-Fi Anda untuk membuka data & kontrol.'
+      : online
+        ? `Mode ${Store.mode()} aktif. Telemetri & kontrol tersinkronisasi.`
+        : 'Colokkan ESP32-C3 untuk mulai memantau dan mengendalikan greenhouse.';
 
     $('#badgeMode').textContent = `MODE: ${Store.mode()}${Store.pending.mode ? ' (PENDING)' : ''}`;
-    $('#badgeEsp').textContent = `ESP32-C3: ${has ? (online ? 'ONLINE' : 'OFFLINE') : 'STANDBY'}`;
-    $('#badgeEsp').className = `badge ${online ? 'acc' : has ? 'warn' : ''}`;
+    $('#badgeEsp').textContent = prov ? 'ESP32-C3: SETUP WI-FI' : online ? 'ESP32-C3: ONLINE' : 'ESP32-C3: OFFLINE';
+    $('#badgeEsp').className = `badge ${online ? 'acc' : prov ? 'amb' : 'warn'}`;
 
     const age = Store.age();
     $('#badgeSync').textContent = age === null ? 'SYNC: —' : `SYNC: ${Math.max(0, Math.round(age))}s`;
+
+    const pCnt = Store.pumpCount();
+    $$('[data-pump-count]').forEach((n) => { n.textContent = String(pCnt); });
+    $$('[data-pump-pill]').forEach((n) => { n.textContent = `${pCnt}×`; });
 
     const tsNow = Store.g.timestamp?.updatedAt || null;
     if (tsNow && tsNow !== this.lastPacketTs) {
@@ -1485,21 +1689,50 @@ const App = {
     const curSsid = typeof conn.wifiSsid === 'string' && conn.wifiSsid ? conn.wifiSsid : '—';
     const isDef = conn.wifiDefault !== false;
     $('#wifiCurSsid').textContent = curSsid;
-    $('#wifiCurMsg').textContent = typeof conn.wifiMsg === 'string' && conn.wifiMsg ? conn.wifiMsg : (online ? 'Terhubung' : 'Menunggu laporan ESP32-C3');
-    $('#wifiModeBadge').textContent = curSsid === '—' ? 'SUMBER: —' : isDef ? 'SUMBER: DEFAULT (.ino)' : 'SUMBER: KUSTOM (NVS)';
+    $('#wifiCurMsg').textContent = typeof conn.wifiMsg === 'string' && conn.wifiMsg ? conn.wifiMsg : (online ? 'Terhubung' : prov ? 'Mode setup Wi-Fi bawaan' : 'Menunggu ESP32-C3');
+    $('#wifiModeBadge').textContent = curSsid === '—' ? 'SUMBER: —' : isDef ? 'BAWAAN SERVER (KUNING)' : 'WI-FI KUSTOM (HIJAU)';
+    $('#hDev').textContent = online ? 'Online' : prov ? 'Setup Wi-Fi' : 'Offline';
 
     const pill = $('#linkPill');
-    pill.dataset.s = online ? 'on' : Store.link === 'wait' || Store.link === 'error' ? 'wait' : has ? 'off' : '';
-    $('.pill-label', pill).textContent = Store.link === 'idle' ? 'Belum terhubung' : online ? 'ESP32-C3 Online' : Store.link === 'open' ? 'Perangkat Offline' : ls;
+    pill.dataset.s = online ? 'on' : prov ? 'prov' : Store.link === 'wait' || Store.link === 'error' ? 'wait' : 'off';
+    $('.pill-label', pill).textContent = Store.link === 'idle' ? 'Offline' : online ? 'Online' : prov ? 'Setup Wi-Fi' : Store.link === 'open' ? 'Offline' : ls;
 
-    $('#sceneHudState').textContent = online ? `LIVE TELEMETRY · ${Store.mode()}` : 'MODEL 3D · MENUNGGU ESP32-C3';
-    $('#sceneHudAct').textContent = `POMPA ${a.pump ? 1 : 0} · KIPAS ${a.fan ? 1 : 0} · LAMPU ${a.lamp ? 1 : 0} · VENT ${a.servo ? '90°' : '0°'}`;
+    $('#sceneHudState').textContent = online ? `LIVE · ${Store.mode()}` : prov ? 'SETUP WI-FI (KUNING)' : '3D · OFFLINE';
+    $('#sceneHudAct').textContent = `POMPA ${a.pump ? 1 : 0} · KIPAS ${a.fan ? 1 : 0} · LAMPU ${a.lamp ? 1 : 0} · SERVO ${typeof a.servoAngle === 'number' ? a.servoAngle : (a.servo ? 90 : 0)}°`;
+
+    const tourOn = this.circuitTour.active;
+    const tourKey = this.tourStepInfo?.key || null;
+    const fp = this.freePreview;
+    const flowActive = {
+      pump: (online && !!a.pump) || (!tourOn && !!fp.pump) || (tourOn && tourKey === 'pump'),
+      fan: (online && !!a.fan) || (!tourOn && !!fp.fan) || (tourOn && tourKey === 'fan'),
+      lamp: (online && !!a.lamp) || (!tourOn && !!fp.lamp) || (tourOn && tourKey === 'lamp'),
+      servo: (online && (!!a.servo || (typeof a.servoAngle === 'number' && a.servoAngle > 2))) || (!tourOn && !!fp.servo) || (tourOn && tourKey === 'servo'),
+      sensor: online || (!tourOn && !!fp.sensor) || (tourOn && tourKey === 'sensor'),
+    };
+    $$('#circuitFlowGrid [data-flow]').forEach((el) => {
+      el.classList.toggle('on', !!flowActive[el.dataset.flow]);
+    });
+    const cHud = $('#circuitHudState');
+    if (cHud) {
+      cHud.textContent = tourOn ? 'ANIMASI PANDUAN AKTIF · DARI KOTAK PCB' : online ? 'VISUAL ALIRAN LISTRIK · LIVE' : prov ? 'SETUP WI-FI · STANDBY' : 'VISUAL ALIRAN LISTRIK · KAMERA BEBAS';
+    }
+    const cBadge = $('#circuitModeBadge');
+    if (cBadge) {
+      cBadge.textContent = tourOn ? 'ANIMASI PANDUAN' : 'KAMERA BEBAS';
+    }
+    const tourSw = $('[data-dev="circuitTour"]');
+    if (tourSw) tourSw.setAttribute('aria-checked', String(tourOn));
+    const tourBar = $('#circuitTourBar');
+    if (tourBar) tourBar.classList.toggle('on', tourOn);
+    const tourCard = $('#tourHudCard');
+    if (tourCard) tourCard.classList.toggle('on', tourOn && !!this.tourStepInfo);
 
     const set3dBadge = (id, text) => {
       const b = $(`[data-3d-badge="${id}"]`);
       if (b) b.textContent = text;
     };
-    set3dBadge('water', `AIR ${FMT.waterLevel(s.waterLevel)} · POMPA ${a.pump ? 'ON' : 'OFF'}`);
+    set3dBadge('water', `AIR ${FMT.waterLevel(s.waterLevel)} · POMPA ${a.pump ? 'ON' : 'OFF'} · ${pCnt}×`);
     const sAngle = typeof a.servoAngle === 'number' ? a.servoAngle : (a.servo ? 90 : 0);
     set3dBadge('servo', `SUDUT ${sAngle}°${a.servoTest ? ' (TEST)' : a.servo ? ' (BUKA)' : ' (TUTUP)'}`);
     const stConf = $('#stConfVal');
@@ -1520,6 +1753,25 @@ const App = {
       lamp: !!a.lamp,
       servo: !!a.servo,
       servoAngle: typeof a.servoAngle === 'number' ? a.servoAngle : -1,
+      connStatus: status,
+      circuitTour: this.circuitTour,
+      freePreview: this.freePreview,
+      onTourStep: (info) => {
+        this.tourStepInfo = info;
+        const card = $('#tourHudCard');
+        if (!card) return;
+        if (!info) {
+          card.classList.remove('on');
+          return;
+        }
+        $('#tourHudPin').textContent = info.pin;
+        $('#tourHudTitle').textContent = info.title;
+        $('#tourHudDesc').textContent = info.desc;
+        card.classList.add('on');
+        $$('#circuitFlowGrid [data-flow]').forEach((el) => {
+          el.classList.toggle('on', el.dataset.flow === info.key);
+        });
+      },
     });
 
     if (this.diagram) this.diagram.updateState(s, a, online);
@@ -1636,11 +1888,52 @@ const App = {
         return;
       }
 
+      const ccamBtn = e.target.closest('[data-ccam]');
+      if (ccamBtn) {
+        $$('#circuitCamBar .cam-btn').forEach((b) => b.classList.toggle('on', b === ccamBtn));
+        SceneManager.focus(ccamBtn.dataset.ccam);
+        return;
+      }
+
+      const mcamBtn = e.target.closest('[data-mcam]');
+      if (mcamBtn) {
+        $$('#modalCamBar .cam-btn').forEach((b) => b.classList.toggle('on', b === mcamBtn));
+        SceneManager.focusAux('modal', mcamBtn.dataset.mcam);
+        return;
+      }
+
+      const freeCh = e.target.closest('[data-free-ch]');
+      if (freeCh) {
+        const ch = freeCh.dataset.freeCh;
+        if (this.circuitTour.active) {
+          this.circuitTour.active = false;
+          this.tourStepInfo = null;
+        }
+        this.freePreview[ch] = !this.freePreview[ch];
+        Store.emit();
+        return;
+      }
+
+      const tourTgt = e.target.closest('[data-tour-t]');
+      if (tourTgt) {
+        this.circuitTour.target = tourTgt.dataset.tourT;
+        $$('#tourTargetBtns .chip').forEach((c) => c.classList.toggle('on', c === tourTgt));
+        Store.emit();
+        return;
+      }
+
       const sw = e.target.closest('[data-dev]');
       if (sw) {
         const k = sw.dataset.dev;
         if (['pump', 'fan', 'lamp', 'servo'].includes(k)) {
           Control.device(k, sw.getAttribute('aria-checked') !== 'true');
+        } else if (k === 'circuitTour') {
+          this.circuitTour.active = !this.circuitTour.active;
+          if (!this.circuitTour.active) {
+            this.tourStepInfo = null;
+            SceneManager.focus('all');
+          }
+          Store.emit();
         } else if (k === 'motion') {
           this.setPref('motion', Store.prefs.motion === false);
         } else if (k === 'dockTop') {
@@ -1686,6 +1979,45 @@ const App = {
     $('#themeBtn').addEventListener('click', () => this.setPref('theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
     $('#dockBtn').addEventListener('click', () => this.setPref('dock', Store.prefs.dock === 'top' ? 'bottom' : 'top'));
     $('#dockExpand').addEventListener('click', () => this.toggleDrawer());
+
+    const openCModal = $('#openCircuitModalBtn');
+    const cModal = $('#circuitModal');
+    const closeCModal = $('#closeCircuitModalBtn');
+    if (openCModal && cModal) {
+      openCModal.addEventListener('click', () => {
+        cModal.showModal();
+        setTimeout(() => SceneManager.mountAux('modal', $('#modalCircuitMount'), 'circuit'), 40);
+      });
+      const closeFn = () => {
+        SceneManager.unmountAux('modal');
+        if (cModal.open) cModal.close();
+      };
+      if (closeCModal) closeCModal.addEventListener('click', closeFn);
+      cModal.addEventListener('close', () => SceneManager.unmountAux('modal'));
+    }
+
+    const resetPumpBtn = $('#resetPumpCountBtn');
+    if (resetPumpBtn) {
+      resetPumpBtn.addEventListener('click', async () => {
+        if (!Store.online()) {
+          Toast.show('ESP32-C3 harus online penuh untuk reset hitungan', 'err');
+          return;
+        }
+        const ok = await Ask.open('Reset hitungan pompa?', 'Jumlah nyala pompa akan kembali ke 0 di perangkat.', 'Reset');
+        if (!ok) return;
+        try {
+          await Link.put('commands/resetPumpCount', true);
+          Toast.show('Perintah reset hitungan pompa dikirim');
+        } catch (ex) {
+          Toast.show(ex.message || 'Gagal mereset hitungan', 'err');
+        }
+      });
+    }
+
+    window.addEventListener('online', () => Link.recover());
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) Link.recover();
+    });
 
     $('#servoTestFab').addEventListener('click', () => this.toggleServoTest());
     $('#servoTestClose').addEventListener('click', () => this.toggleServoTest(false));
