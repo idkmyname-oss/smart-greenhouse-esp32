@@ -1,5 +1,5 @@
-import { SceneManager } from './three-scenes.js?v=20261129';
-import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js?v=20261129';
+import { SceneManager } from './three-scenes.js?v=20261129b';
+import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js?v=20261129b';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -140,15 +140,14 @@ const Store = {
     const age = this.age();
     if (age === null || age >= 25) return 'offline';
     const conn = this.g.connection || {};
-    if (conn.esp32Status === 'provisioning' || conn.wifiDefault === true) return 'provisioning';
-    if (conn.esp32Status === 'online') return 'online';
+    if (conn.esp32Status === 'online' || conn.esp32Status === 'provisioning') return 'online';
     return 'offline';
   },
   online() {
     return this.status() === 'online';
   },
   provisioning() {
-    return this.status() === 'provisioning';
+    return false;
   },
   pumpCount() {
     const c = this.g.actuators?.pumpCount;
@@ -622,7 +621,7 @@ const App = {
       } catch (e) {
         Toast.show(e.message || 'Gagal mengirim perintah uji servo', 'err');
       }
-    }, active ? 75 : 0);
+    }, active ? 40 : 0);
   },
 
   toggleServoTest(force) {
@@ -1225,7 +1224,7 @@ const App = {
             </div>
             <span class="badge hydro" id="wifiModeBadge">SUMBER: —</span>
           </div>
-          <p class="lead-copy" style="margin-top:6px;font-size:13.5px">Saat pertama dicolok dengan Wi-Fi bawaan server, status tampil <strong>kuning (Setup Wi-Fi)</strong> dan hanya membuka pengaturan jaringan. Setelah diganti ke Wi-Fi Anda, status berubah <strong>hijau (Online)</strong> dan seluruh data serta kontrol aktif.</p>
+          <p class="lead-copy" style="margin-top:6px;font-size:13.5px">Default memakai Wi-Fi <code>ESP32TEST</code>. Anda dapat mengganti SSID & Password dari sini kapan saja tanpa flash ulang.</p>
           <div class="kv-list" style="margin-top:12px">
             <div class="kv-row"><span class="kv-k">SSID Aktif di ESP32-C3</span><span class="kv-v" id="wifiCurSsid">—</span></div>
             <div class="kv-row"><span class="kv-k">Status Wi-Fi Perangkat</span><span class="kv-v" id="wifiCurMsg">Menunggu laporan ESP32-C3</span></div>
@@ -1690,7 +1689,7 @@ const App = {
     const isDef = conn.wifiDefault !== false;
     $('#wifiCurSsid').textContent = curSsid;
     $('#wifiCurMsg').textContent = typeof conn.wifiMsg === 'string' && conn.wifiMsg ? conn.wifiMsg : (online ? 'Terhubung' : prov ? 'Mode setup Wi-Fi bawaan' : 'Menunggu ESP32-C3');
-    $('#wifiModeBadge').textContent = curSsid === '—' ? 'SUMBER: —' : isDef ? 'BAWAAN SERVER (KUNING)' : 'WI-FI KUSTOM (HIJAU)';
+    $('#wifiModeBadge').textContent = curSsid === '—' ? 'SUMBER: —' : isDef ? 'DEFAULT (ESP32TEST)' : 'WI-FI KUSTOM (NVS)';
     $('#hDev').textContent = online ? 'Online' : prov ? 'Setup Wi-Fi' : 'Offline';
 
     const pill = $('#linkPill');
