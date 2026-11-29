@@ -1,5 +1,5 @@
-import { SceneManager } from './three-scenes.js';
-import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js';
+import { SceneManager } from './three-scenes.js?v=20261129';
+import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js?v=20261129';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
